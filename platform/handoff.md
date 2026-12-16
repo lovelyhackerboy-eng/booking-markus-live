@@ -349,6 +349,8 @@ Khi làm báo cáo mới:
 
 ## 8. Hướng phát triển nền tảng cho các phase tiếp theo
 
+> **Cập nhật 16/12/2026:** việc cụ thể đang làm theo feedback của team Booking nằm ở [PLAN-VER2.md](PLAN-VER2.md) (đợt A đến 30/12, đợt B tháng 1, đợt C từ tháng 2). Bảng dưới là hướng dài hạn.
+
 Lộ trình gốc: `ux-redesign/PLAN-MVP-VA-LO-TRINH.md` mục 8 và 10.4. Đề xuất thứ tự từ hiện trạng:
 
 | Phase | Nội dung | Ghi chú kỹ thuật |

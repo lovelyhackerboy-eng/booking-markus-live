@@ -3,6 +3,7 @@
 Áp dụng cho mọi thay đổi trong `platform/` (người hay agent đều vậy).
 
 > **Người / agent mới tiếp quản:** đọc [handoff.md](handoff.md) trước: hiện trạng, phong cách thiết kế, lỗi đang tồn tại, lộ trình, bẫy đã gặp.
+> **Việc đang làm:** [PLAN-VER2.md](PLAN-VER2.md) — kế hoạch "Ver 2" theo feedback 14/12/2026 (task, câu hỏi cần chốt, lịch deploy, bảng theo dõi).
 
 ## 1. UX lên đầu
 - Mỗi tính năng phải dùng được ngay mà không cần hỏi: nhãn tiếng Việt rõ nghĩa, hành động chính nổi bật, có trạng thái rỗng / đang tải / lỗi dễ hiểu.
