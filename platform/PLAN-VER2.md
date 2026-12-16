@@ -30,7 +30,7 @@
      - chạy tour và xác nhận **0 request ghi**.
    - [ ] Chụp màn hình 1366 / 900 / 375px, không tràn ngang.
    - [ ] Commit theo kiểu `feat(v2): …` / `fix(v2): …`, **không** có dòng ghi công AI, push lên nhánh `v2` của fork.
-4. **Deploy theo đợt nhỏ** (mục 6: R1–R4), không gom tất cả vào cuối:
+4. **Deploy mỗi thứ Hai** (mục 6), không gom tất cả vào cuối:
    - Mỗi lần deploy: tăng `version`, thêm release note đầu `ui/data/releases.js`, sao lưu DB nếu có migration.
    - Làm đúng theo [DEPLOY.md](DEPLOY.md). Chỉ deploy v2, **không bao giờ** đụng `public/` của v1.
 5. **Gặp chỗ chưa rõ:** không tự đoán phần nghiệp vụ. Ghi câu hỏi vào mục 5, dùng **mặc định đề xuất** để làm tiếp phần không phụ thuộc, và báo DA hoặc nhóm chat.
@@ -48,12 +48,12 @@
 ## 1. Đã chốt (không hỏi lại)
 - Booking là người dùng chính, ưu tiên trước. Tool phải đủ dễ để **BD và Account tự dùng** cho scouting list và ước tính rổ giá (anh Huy, 15/12).
 - BD thường chỉ cần **giá và 5–10 profile** để demo cho khách. Booking cần đủ: shortlist, kênh hiệu quả, cân budget, feedback về KOL, 15–40 KOL mỗi plan (Uyên, 15/12).
-- Mục tiêu launch: **tuần 4 tháng 12**. Tính từ 17/12 có khoảng **10 ngày làm việc**, đến 30/12.
+- **Release bản mới vào thứ Hai 21/12** (anh DA chốt 16/12), sau đó **mỗi thứ Hai một bản**. Từ 17/12 đến 21/12 chỉ có 3 ngày làm việc, nên bản 21/12 chỉ gồm phần lõi (mục 6). Phần còn lại của đợt A sang bản 28/12.
 - Dự án nội bộ: không làm báo giá hay chi phí cho việc phát triển.
 
 ---
 
-## 2. Đợt A: launch tuần 4 tháng 12 (17/12 → 30/12)
+## 2. Đợt A: release T2 21/12 (phần lõi) và T2 28/12 (phần còn lại)
 
 | ID | Việc | Feedback | Loại | Trạng thái | Ước lượng |
 |---|---|---|---|---|---|
@@ -240,49 +240,54 @@ Mỗi câu có **mặc định đề xuất**. Nếu chưa có trả lời, cứ
 
 ---
 
-## 6. Phân công chi tiết và lịch (người làm: **Đp**; hỗ trợ / review: **DA**)
+## 6. Phân công chi tiết và lịch: **release mỗi thứ Hai**, bản đầu **T2 21/12**
 
 **Nguyên tắc chung:**
-- Mỗi việc dưới đây làm trọn trong **nửa ngày đến một ngày**, kết thúc bằng một commit xanh (đủ DoD ở mục 0).
-- Đp **tick vào mục 7** và báo một dòng trong nhóm chat khi xong mỗi việc.
-- Việc có mã `…-Q` chờ câu trả lời ở mục 5. Nếu đến ngày làm mà chưa có trả lời, làm theo **mặc định đề xuất** rồi ghi chú "tạm thời".
-- **Lần deploy đầu tiên (v1.4.0) Đp làm cùng DA** (ngồi chung hoặc chia màn hình). Từ v1.5.0 Đp tự deploy, DA kiểm tra sau.
+- **Release vào thứ Hai hằng tuần:** 21/12 → 28/12 → 04/01 → 11/01…
+  - Việc nào chưa xong trước **12h trưa thứ Hai** thì sang bản tuần sau, không kéo lùi ngày release.
+  - Buổi chiều thứ Hai dành cho QA, deploy và báo nhóm.
+- **Hai người chạy song song** để kịp 21/12, không sửa chung file:
+  - **Đp:** phần giao diện (A1, A2, A4, A5.1).
+  - **DA (+ AI):** phần đụng giá / báo giá / phân quyền (A3, A8, A9.1).
+- Mỗi việc kết thúc bằng một commit xanh (đủ DoD ở mục 0). Đp **tick vào mục 7** và báo một dòng trong nhóm.
+- Việc có mã `…-Q` chờ câu trả lời ở mục 5. Đến lúc làm mà chưa có trả lời thì làm theo **mặc định đề xuất**, ghi "tạm thời" trong release note.
+- **Lần deploy 21/12 Đp làm cùng DA.** Từ 28/12 Đp tự deploy, DA kiểm tra sau.
+- **Không làm cuối tuần** (19–20/12). Nếu kịp thì chỉ làm QA nhẹ.
+
+### Release 1: **T2 21/12** (v1.4.0), lõi cho Booking + BD
 
 | Ngày | Mã | Việc | Người | Xong khi |
 |---|---|---|---|---|
-| **T4 16/12** chiều | M0 | Họp 16h với Uyên (+ Đp): đi qua plan, hỏi Q1–Q11 | DA, Đp, Uyên | Ghi câu trả lời vào mục 5 |
-| 16/12 tối | T0 | **Dựng môi trường ở máy:** clone nhánh `v2`, Docker MariaDB, `npm ci`, migrate + seed, chạy 131 test xanh, đăng nhập bằng `scripts/dev-session.mjs`, đọc `CLAUDE.md` / `handoff.md` / plan này | Đp | Chụp màn hình app ở máy + kết quả test gửi nhóm |
-| 16/12 | A0 | Đổi Uyên → Planner, Đp → Admin; **thêm SSH key của Đp** vào cPanel (chủ tài khoản hosting làm); xin link Miro + quyền xem deck | DA | Đp vào được Quản trị và SSH được vào host |
-| **T5 17/12** sáng | A1.1 | Thanh trên cùng: menu ở avatar (phong cách, sáng / tối, Giới thiệu, Đăng xuất), breakpoint ≤ 1280px chỉ còn icon, `.ask` không tràn | Đp | Đo lại ở 1366 / 1180 / 1024 / 900 / 780 / 375px, không đè, không cuộn ngang |
-| 17/12 chiều | A1.2 | Thanh "N ứng viên" che nút; ô chọn bước kanban bị cắt; tiêu đề `card-head` bị ép; rà lại các màn | Đp | Ảnh chụp trước và sau ở 3 độ rộng |
-| **T6 18/12** sáng | A2.1 | "Đã loại": bảng `campaign_rejections`, op `reject` / `unreject`, `listCampaigns` trả `rejected`, test quyền | Đp | Test xanh |
-| 18/12 chiều | A2.2 | "Đã loại" trên giao diện: nút Loại + lý do ở Ứng viên và Liên hệ, mục "Đã loại (N)", nhãn ở Khám phá, bước hướng dẫn | Đp | Tour 0 request ghi |
-| **T2 21/12** sáng | A3.1 | Giá trên thẻ: thêm cột giá vào `campaign_entries`, API sửa giá, lớp quyền `price`, test viewer không thấy giá | Đp | Test xanh |
-| 21/12 chiều | A3.2 | Ô "Giá báo / Giá chốt" trên thẻ kanban và bảng, gợi ý giá cũ, bước hướng dẫn | Đp | Nhập, tải lại, vẫn còn |
-| 21/12 cuối ngày | R1 | **Deploy v1.4.0** (A1–A3): release note, version, sao lưu DB, deploy, kiểm tra `/` vẫn 302 sang `/v2/` | Đp + DA | `DEPLOY_OK`, `/v2/api/version` = 1.4.0 |
-| **T3 22/12** sáng | A4 | Thanh ngân sách cạnh "Ước tính KPI" | Đp | Số khớp tay; viewer không thấy |
-| 22/12 chiều | A9.1 | Tách quyền `price` → `priceBuy` / `priceSell`, vai trò cũ giữ nguyên hành vi, test | Đp | 131+ test xanh, không đổi gì với người dùng |
-| **T4 23/12** sáng | A7.1 | Bình luận: bảng `campaign_comments`, API GET / POST / xoá mềm, test ai thấy campaign mới đọc được | Đp | Test xanh |
-| 23/12 chiều | A7.2 | Khung "Trao đổi" ở campaign và từng KOL, tag `@tên`, bước hướng dẫn | Đp | Tour 0 request ghi |
-| 23/12 cuối ngày | R2 | **Deploy v1.5.0** (A4, A7, A9.1) | Đp | DA kiểm tra sau |
-| **T5 24/12** sáng | A5.1 | Khám phá cho BD: cột giá / view TB / ER ở chế độ Bảng, dòng mở rộng xem clip | Đp | Ảnh chụp 3 độ rộng |
-| 24/12 chiều | A5.2-Q7 | Chọn nhiều + "Xuất N profile" (định dạng theo Q7, mặc định CSV + trang in) | Đp | File xuất mở được, đúng quyền giá |
-| **T6 25/12** sáng | A6.1-Q5 | AI tách trường brief, thiếu trường bắt buộc thì trả `clarify`, test unit | Đp | Test xanh |
-| 25/12 chiều | A6.2-Q6 | Giao diện câu hỏi lại dạng chip, trang mẫu brief, bước hướng dẫn | Đp | "Tìm KOL mẹ bỉm" bị hỏi lại đúng |
-| **T2 28/12** sáng | R3 | **Deploy v1.6.0** (A5, A6) | Đp | |
-| 28/12 chiều | A8.1-Q2Q3 | Báo giá: `sell_amount`, `campaign_quote_lines`, `markup_pct`, API, test BD không nhận giá mua | Đp | Test xanh |
-| **T3 29/12** | A8.2-Q1 | Màn "Báo giá": bảng KOL + dòng media / freelancer + tổng, xuất External và P&L, nhãn "Ước tính" cho BD, bước hướng dẫn | Đp | Xuất 2 bản đúng số, đúng quyền |
-| 29/12 | A9.2-Q8 | Vai trò mới (BD / Account / Booking / Management) nếu Q8 đã chốt: migration enum, map người cũ, màn Người dùng, README | Đp | Test quyền từng vai trò |
-| **T4 30/12** sáng | QA | Chạy lại toàn bộ: test, tour 0 request ghi, chụp 3 độ rộng mọi màn đã đổi; nhờ Uyên test nhanh theo vai trò Booking và BD | Đp + Uyên | Không còn lỗi chặn |
-| 30/12 chiều | R4 | **Deploy v1.7.0, launch nội bộ**; báo nhóm kèm hướng dẫn ngắn cho BD / Booking | Đp + DA | Thông báo trong nhóm |
-| Song song | A10-Q10 | Nhập thêm creator lên khoảng 1.500 (team Booking); nếu có file Excel thì Đp làm công cụ nhập hàng loạt (khoảng 1 ngày) | Booking (+ Đp) | Sheet đạt số lượng |
+| **T4 16/12** 16h | M0 | Họp với Uyên (+ Đp): đi qua plan, hỏi Q1–Q11, **ưu tiên chốt Q1–Q3 (báo giá) và Q8 (quyền)** | DA, Đp, Uyên | Câu trả lời ghi vào mục 5 |
+| 16/12 tối | T0 | **Dựng môi trường:** clone nhánh `v2`, Docker MariaDB, `npm ci`, migrate + seed, 131 test xanh, đăng nhập bằng `scripts/dev-session.mjs`, đọc `CLAUDE.md` / `handoff.md` / plan | Đp | Ảnh app ở máy + kết quả test gửi nhóm |
+| 16/12 | A0 | Đổi Uyên → Planner, Đp → Admin; nhờ thêm **SSH key của Đp** vào cPanel; xin link Miro + quyền xem deck | DA | Đp vào được Quản trị, SSH được vào host |
+| **T5 17/12** | A1 | Sửa UI: thanh trên cùng (menu ở avatar, breakpoint ≤ 1280px, `.ask` không tràn) + thanh "N ứng viên" che nút + ô chọn bước kanban bị cắt + `card-head` bị ép | **Đp** | Đo lại ở 1366 / 1180 / 1024 / 900 / 780 / 375px: không đè, không cuộn ngang |
+| T5 17/12 | A3 | Giá báo / giá chốt **trên thẻ** Liên hệ: cột giá trong `campaign_entries`, API, lớp quyền `price`, ô sửa trên kanban và bảng, gợi ý giá cũ | **DA** | Test viewer không thấy giá; nhập, tải lại, vẫn còn |
+| **T6 18/12** | A2 | "Đã loại" kèm lý do: bảng `campaign_rejections`, op `reject` / `unreject`, nút Loại ở Ứng viên và Liên hệ, mục "Đã loại (N)", nhãn ở Khám phá | **Đp** | Test quyền xanh; loại và đưa lại được |
+| T6 18/12 | A9.1 + A8 | Tách quyền `priceBuy` / `priceSell` (vai trò cũ giữ nguyên). **Báo giá 2 bản:** giá bán (markup chung + sửa tay), dòng media / freelancer, tổng và lợi nhuận, xuất External và P&L (CSV + trang in), nhãn "Ước tính" | **DA** | Test BD / viewer không nhận giá mua; số 2 bản khớp |
+| **T2 21/12** sáng | A4 + A5.1 | Thanh **ngân sách** cạnh "Ước tính KPI"; Khám phá: cột giá / view TB / ER ở chế độ Bảng + dòng mở rộng xem clip | **Đp** | Ảnh 3 độ rộng; số ngân sách khớp báo giá |
+| T2 21/12 sáng | — | Bước hướng dẫn cho A2, A3, A4, A5.1, A8 (có `since: "1.4.0"`, `perm` đúng), câu trả lời mẫu trong `demo.js`, release note | DA + Đp | Tour 0 request ghi |
+| T2 21/12 **trước 12h** | QA | Chốt bản: `tsc`, toàn bộ test, chụp 3 độ rộng các màn đã đổi; Uyên test nhanh theo vai trò Booking | Đp + Uyên | Không còn lỗi chặn |
+| T2 21/12 chiều | **R1** | **Deploy v1.4.0**: sao lưu DB, deploy, kiểm tra `/` vẫn 302 sang `/v2/` và `/v2/api/version` = 1.4.0; báo nhóm kèm hướng dẫn ngắn | Đp + DA | `DEPLOY_OK` + tin báo trong nhóm |
+| Song song | A10-Q10 | Team Booking nhập thêm creator lên khoảng 1.500 vào Sheet | Booking | Sheet đạt số lượng |
 
-**Dự phòng:**
-- Trễ thì **bỏ trước** A5.2 (xuất profile) và A6.2 (mẫu brief), chuyển sang đầu tháng 1.
-- **Không bỏ** A1–A3 và A8, vì đó là lõi của đợt launch.
-- 24–25/12: nếu Đp nghỉ lễ thì lùi R3 sang 28/12 sáng như đã ghi.
+**Nếu không kịp trước 12h ngày 21/12, bỏ theo thứ tự:**
+1. A5.1 (Khám phá), sang 28/12.
+2. A4 (thanh ngân sách), sang 28/12.
+3. **Không bỏ** A1, A2, A3, A8: đó là lõi của bản này.
 
-**Đợt B (tháng 1):** DA và Đp chia việc sau khi đợt A chạy ổn, theo thứ tự ở mục 3: B3 → B2/B8 → B1 → B5 → B4 → B6 → B7.
+### Release 2: **T2 28/12** (v1.5.0)
+| Mã | Việc | Người |
+|---|---|---|
+| A7 | Bình luận chung theo campaign (bảng `campaign_comments`, API, khung "Trao đổi", tag `@tên`) | Đp |
+| A6-Q5Q6 | AI hỏi lại khi brief thiếu + mẫu brief | DA (phần AI) + Đp (giao diện) |
+| A5.2-Q7 | Chọn nhiều + "Xuất N profile" cho BD | Đp |
+| A9.2-Q8 | Vai trò mới BD / Account / Booking / Management (nếu Q8 đã chốt) | DA |
+| A10 | Công cụ nhập hàng loạt nếu team có file Excel | Đp |
+| Nợ từ R1 | Những việc bị dời từ 21/12 (nếu có) | — |
+
+### Release 3: **T2 04/01/2027** (v1.6.0) và sau đó, mỗi thứ Hai một bản
+Đợt B theo thứ tự ở mục 3: **B3** (% KPI, cảnh báo chậm) → **B2/B8** (tách Booking / Campaign, pre-air checklist) → **B1** (màn Planning) → **B5** (duyệt báo giá) → **B4** (Clipping Report) → **B6** (chấm điểm KOL) → **B7** (Creator / Community). Chia việc giữa DA và Đp vào sáng thứ Hai sau mỗi lần release.
 
 Mỗi bản deploy:
 - Release note viết cho người dùng, gắn `perm` đúng: dòng chỉ cho Admin hay Booking thì không báo người khác.
@@ -291,32 +296,23 @@ Mỗi bản deploy:
 
 ---
 
-## 7. Theo dõi tiến độ (Đp cập nhật khi làm)
+## 7. Theo dõi tiến độ (cập nhật khi làm)
 
-| Mã | Trạng thái | Commit / phiên bản | Ghi chú |
-|---|---|---|---|
-| T0 | ☐ | | |
-| A0 | ☐ | | (DA) |
-| A1.1 | ☐ | | |
-| A1.2 | ☐ | | |
-| A2.1 | ☐ | | |
-| A2.2 | ☐ | | |
-| A3.1 | ☐ | | |
-| A3.2 | ☐ | | |
-| R1 v1.4.0 | ☐ | | |
-| A4 | ☐ | | |
-| A9.1 | ☐ | | |
-| A7.1 | ☐ | | |
-| A7.2 | ☐ | | |
-| R2 v1.5.0 | ☐ | | |
-| A5.1 | ☐ | | |
-| A5.2 | ☐ | | |
-| A6.1 | ☐ | | |
-| A6.2 | ☐ | | |
-| R3 v1.6.0 | ☐ | | |
-| A8.1 | ☐ | | |
-| A8.2 | ☐ | | |
-| A9.2 | ☐ | | |
-| QA | ☐ | | |
-| R4 v1.7.0 | ☐ | | |
-| A10 | ☐ | | |
+| Mã | Người | Release | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|---|---|
+| T0 | Đp | — | ☐ | | |
+| A0 | DA | — | ☐ | | |
+| A1 | Đp | 21/12 | ☐ | | |
+| A3 | DA | 21/12 | ☐ | | |
+| A2 | Đp | 21/12 | ☐ | | |
+| A9.1 | DA | 21/12 | ☐ | | |
+| A8 | DA | 21/12 | ☐ | | |
+| A4 | Đp | 21/12 | ☐ | | |
+| A5.1 | Đp | 21/12 | ☐ | | |
+| QA + R1 v1.4.0 | Đp + DA | 21/12 | ☐ | | |
+| A7 | Đp | 28/12 | ☐ | | |
+| A6 | DA + Đp | 28/12 | ☐ | | |
+| A5.2 | Đp | 28/12 | ☐ | | |
+| A9.2 | DA | 28/12 | ☐ | | |
+| A10 | Booking (+ Đp) | 28/12 | ☐ | | |
+| R2 v1.5.0 | Đp | 28/12 | ☐ | | |
