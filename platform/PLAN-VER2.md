@@ -260,7 +260,7 @@ Mỗi câu có **mặc định đề xuất**. Nếu chưa có trả lời, cứ
 |---|---|---|---|---|
 | **T4 16/12** 16h | M0 | Họp với Uyên (+ Đp): đi qua plan, hỏi Q1–Q11, **ưu tiên chốt Q1–Q3 (báo giá) và Q8 (quyền)** | DA, Đp, Uyên | Câu trả lời ghi vào mục 5 |
 | 16/12 tối | T0 | **Dựng môi trường:** clone nhánh `v2`, Docker MariaDB, `npm ci`, migrate + seed, 131 test xanh, đăng nhập bằng `scripts/dev-session.mjs`, đọc `CLAUDE.md` / `handoff.md` / plan | Đp | Ảnh app ở máy + kết quả test gửi nhóm |
-| 16/12 | A0 | Đổi Uyên → Planner, Đp → Admin; nhờ thêm **SSH key của Đp** vào cPanel; xin link Miro + quyền xem deck | DA | Đp vào được Quản trị, SSH được vào host |
+| 16/12 | A0 | Đổi Uyên → Planner, Đp → Admin; xin link Miro + quyền xem deck. (SSH key của Đp **đã có** quyền vào host — chỉ cần Đp thử `ssh -p 2210 … 'echo ok'` một lần) | DA + Đp | Đp vào được Quản trị và SSH ra `ok` |
 | **T5 17/12** | A1 | Sửa UI: thanh trên cùng (menu ở avatar, breakpoint ≤ 1280px, `.ask` không tràn) + thanh "N ứng viên" che nút + ô chọn bước kanban bị cắt + `card-head` bị ép | **Đp** | Đo lại ở 1366 / 1180 / 1024 / 900 / 780 / 375px: không đè, không cuộn ngang |
 | T5 17/12 | A3 | Giá báo / giá chốt **trên thẻ** Liên hệ: cột giá trong `campaign_entries`, API, lớp quyền `price`, ô sửa trên kanban và bảng, gợi ý giá cũ | **DA** | Test viewer không thấy giá; nhập, tải lại, vẫn còn |
 | **T6 18/12** | A2 | "Đã loại" kèm lý do: bảng `campaign_rejections`, op `reject` / `unreject`, nút Loại ở Ứng viên và Liên hệ, mục "Đã loại (N)", nhãn ở Khám phá | **Đp** | Test quyền xanh; loại và đưa lại được |
