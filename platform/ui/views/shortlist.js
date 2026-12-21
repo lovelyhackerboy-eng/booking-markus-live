@@ -12,6 +12,7 @@ import { post } from "../ai/copilot.js";
 import { refresh } from "../core/router.js";
 import { rejectBtn } from "./rejection.js";
 import { commentBtn } from "./comments.js";
+import { openExportProfiles } from "./export-profiles.js";
 import { budgetOf, priceOf, sumKnown } from "../core/budget.js";
 import { avatar, plat, redacted, tierBadge, relBadge, repBadge, stars, money, trend, creatorCell, brandChips, pageHead, emptyState, emptyArt, perfOf } from "../core/parts.js";
 
@@ -39,7 +40,7 @@ export function render(el, p) {
   const tab = p.view === "compare" ? "compare" : "list";
   const proj = activeList();
   if (!list.length) {
-    root.innerHTML = emptyState("list", "Campaign này chưa có ứng viên", can("edit") ? "Ở Khám phá, bấm “Lưu vào campaign” trên thẻ hoặc tick ô ở kiểu xem Bảng, rồi quay lại đây để ước tính KPI, so sánh và duyệt." : "Người phụ trách campaign sẽ thêm ứng viên từ Khám phá.", `<a class="btn btn-primary" href="#/kham-pha">${icon("compass", 16)} Tới Khám phá</a>`);
+    root.innerHTML = emptyState("list", "Campaign này chưa có ứng viên", can("edit") ? "Ở Khám phá, bấm “Lưu vào campaign” trên thẻ hoặc tick chọn nhiều người ở kiểu xem Bảng rồi bấm “Thêm vào Ứng viên”, sau đó quay lại đây để ước tính KPI, so sánh và duyệt." : "Người phụ trách campaign sẽ thêm ứng viên từ Khám phá.", `<a class="btn btn-primary" href="#/kham-pha">${icon("compass", 16)} Tới Khám phá</a>`);
     return;
   }
   root.innerHTML = `
@@ -52,6 +53,7 @@ export function render(el, p) {
       <select class="select" id="client-brand" style="width:auto"><option value="">Chưa chọn</option>${BRAND_NAMES.map((b) => `<option ${b === clientBrand ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>
       <span class="spacer"></span>
       ${can("edit") ? `<button class="btn btn-ghost" type="button" data-act="clear">${icon("trash", 16)} Xoá hết</button>` : ""}
+      <button class="btn" type="button" data-act="profiles" data-tour="export-profiles">${icon("person", 16)} Xuất profile</button>
       <button class="btn" type="button" data-act="export">${icon("export", 16)} Xuất báo giá</button>
       ${can("edit") ? `<button class="btn btn-primary" type="button" data-act="commit-all">${icon("checkCircle", 16)} Duyệt cả ${t.n}</button>` : ""}
     </div>
@@ -66,6 +68,7 @@ export function render(el, p) {
   delegate(root, "click", "[data-act]", (e, b) => {
     if (b.dataset.act === "clear") { clearShortlist(); toast("Đã xoá ứng viên", `Campaign ${proj.name}`); }
     if (b.dataset.act === "export") openExport();
+    if (b.dataset.act === "profiles") openExportProfiles(list.map((x) => ({ c: x.c, rate: x.rate })), proj.name);
     if (b.dataset.act === "book") openBook();
     if (b.dataset.act === "commit-all") commit(list.map((x) => x.c.id));
   });

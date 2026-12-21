@@ -13,7 +13,7 @@
 import { redacted } from "../core/parts.js";
 import { api } from "../data/live.js";
 import { $, $$, esc, icon, delegate, openOverlay, toast, fmtNum, fmtPct, relTime } from "../core/ui.js";
-import { state, can, filterCtx, setFilters, setPref, getCreator, inShortlist, toggleShortlist, pendingOf, activeList, campaignHash, rejectionOf, FEATURES } from "../core/store.js";
+import { state, can, filterCtx, setFilters, setPref, getCreator, inShortlist, toggleShortlist, pendingOf, activeList, campaignHash, FEATURES } from "../core/store.js";
 import { LAYERS, FILTER_DEFS, emptyFilters, chipsOf, removeChip, activeCount, rateFor, SOW_KINDS, metricCh, metricPlatform, focusPlatform, totalFollowers, platRange } from "../core/filters.js";
 import { competitorsOf, PLATFORMS, COMPANIES, tierRank } from "../data/catalog.js";
 import { parseQuery, recommend } from "../ai/mock-ai.js";
@@ -23,8 +23,8 @@ import { platformIcon } from "../core/platform-icons.js";
 import { setQuery } from "../core/router.js";
 import { openLookalike } from "./lookalike.js";
 import { openSaveMenu, saveLabel } from "./lists.js";
-import { rejectedBadge, rejectedSlot, addChecked } from "./rejection.js";
-import { tableHtml, tableNote, pageOf, pagerHtml, wireTable, loadOpenRows, forgetClips } from "./discovery-table.js";
+import { rejectedBadge, rejectedSlot } from "./rejection.js";
+import { tableHtml, tableNote, pageOf, pagerHtml, wireTable, loadOpenRows, forgetClips, pickDock, pickedCount } from "./discovery-table.js";
 
 const EXAMPLES = [
   "Mẹ & bé ở Hà Nội, tier Micro hoặc Mid-tier",
@@ -150,17 +150,11 @@ export function render(el, params = {}) {
   delegate(root, "click", "[data-view]", (e, b) => applyView(b.dataset.view));
   delegate(root, "click", "[data-save-view]", saveView);
   delegate(root, "click", "[data-mode]", (e, b) => { setPref("viewMode", b.dataset.mode); $$("[data-mode]", root).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); drawResults(); });
-  delegate(root, "change", "[data-shortlist]", (e, cb) => {
-    const c = getCreator(cb.dataset.shortlist);
-    if (cb.checked && rejectionOf(c.id)) { cb.checked = false; return addChecked(state.activeListId, c.id); }
-    if (cb.checked && c.rel.status === "dnr") toast("Lưu ý: Do-Not-Recommend", `${c.name} đang bị đánh dấu không đề xuất.`, "danger");
-    toggleShortlist(c.id, cb.checked);
-  });
   delegate(root, "click", "[data-save]", (e, b) => openSaveMenu(b, b.dataset.save));
   delegate(root, "click", "[data-act='explore-out']", openExploreOut);
   delegate(root, "click", "[data-lookalike]", (e, b) => openLookalike(getCreator(b.dataset.lookalike)));
   $("#btn-filter", root).addEventListener("click", () => openFilterDrawer());
-  wireTable(root, drawResults);
+  wireTable(root, drawResults, drawDock);
   forgetClips();
   // Đổi tiêu chí → về chiều mặc định của tiêu chí đó (giá: thấp → cao; còn lại: cao → thấp).
   const drawSortDir = () => { $("#sort-dir-wrap", root).innerHTML = sortDirBtn(); };
@@ -185,7 +179,6 @@ export function onFilters() {
 }
 export function onShortlist() {
   if (!root || !document.contains(root)) return;
-  $$("[data-shortlist]", root).forEach((cb) => { cb.checked = inShortlist(cb.dataset.shortlist); cb.closest("tbody").classList.toggle("is-selected", cb.checked); });
   $$("[data-card]", root).forEach((el) => el.classList.toggle("is-selected", inShortlist(el.dataset.card)));
   $$("[data-rejected]", root).forEach((el) => { el.innerHTML = rejectedBadge(el.dataset.rejected); });
   drawDock();
@@ -338,8 +331,9 @@ function drawResults() {
   drawDock();
 }
 
-/** Thanh shortlist dính đáy: luôn thấy đã chọn bao nhiêu và đi tiếp tới So sánh / Báo giá. */
+/** Thanh dính đáy. Đang tick chọn ở Bảng: thao tác với người đã chọn. Bình thường: luôn thấy đã chọn bao nhiêu và đi tiếp tới So sánh / Báo giá. */
 function drawDock() {
+  if (state.viewMode === "table" && pickedCount()) return void ($("#dock", root).innerHTML = pickDock());
   const n = state.shortlist.length;
   $("#dock", root).innerHTML = n ? `<div class="dock" role="region" aria-label="Ứng viên của campaign">
       <span>${icon("list", 16)} <strong>${n}</strong> ứng viên<span class="dock-camp">&nbsp;· campaign <strong>${esc(activeList().name)}</strong></span></span><span class="spacer"></span>

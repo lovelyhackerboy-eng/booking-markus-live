@@ -216,6 +216,18 @@ export function toggleShortlist(id, force, listId = state.activeListId, confirme
   emit("shortlist");
   return want;
 }
+/** Thêm nhiều người vào Ứng viên: gửi lần lượt, chỉ vẽ lại một lần khi xong. Lỗi giữa chừng → send() đã báo và nạp lại. */
+export async function addCandidates(listId, ids) {
+  if (!can("edit") || !getList(listId)) return false;
+  let last = null;
+  for (const id of ids) {
+    last = await send(`/campaigns/${encodeURIComponent(listId)}`, { op: "addCandidate", creatorId: id, sow: getCreator(id)?.rates[0]?.sowKey || null });
+    if (!last) return false;
+  }
+  if (last && !inDemo()) replaceList(last);
+  else { state.shortlists[listId] = [...shortlistOf(listId), ...ids.filter((id) => !inShortlist(id, listId)).map((id) => ({ id, rateIdx: 0 }))]; emit("shortlist"); }
+  return true;
+}
 export function setShortlistRate(id, rateIdx) {
   const it = state.shortlist.find((x) => x.id === id);
   if (!it || !can("edit")) return;

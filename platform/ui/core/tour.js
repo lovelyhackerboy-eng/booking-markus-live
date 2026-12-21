@@ -30,6 +30,7 @@ export const CHECKPOINTS = [
     { sel: "[data-save]", title: "Lưu vào campaign", body: "Bấm để đưa creator vào bước Ứng viên của một campaign (hoặc tạo campaign mới ngay tại đây)." },
     { since: "1.4.0", sel: "[data-tour=view-table]", title: "Xem dạng Bảng", body: "Muốn so nhanh nhiều người thì chuyển sang Bảng: mỗi dòng có view trung bình, ER, kênh, và giá tham khảo nếu bạn được xem giá. Mỗi trang 10 người.", todo: "Xem màn hình tự chuyển sang Bảng, rồi bấm “Tiếp”.", run: demoTable },
     { since: "1.4.0", sel: "[data-tour=row-more]", title: "Xem clip ngay trên dòng", body: "Bấm “Xem clip” để mở các clip gần nhất kèm số view và link trang của creator. Bấm lần nữa để thu gọn." },
+    { since: "1.4.0", sel: "[data-tour=pick]", title: "Chọn nhiều người, xuất profile", body: "Tick từ 1 đến 10 người, thanh dưới màn hình hiện nút “Xuất profile”: tải Excel hoặc in / lưu PDF để gửi khách. File không có giá, trừ khi vai trò của bạn xem được giá và tự bật lên." },
   ] },
   { id: "campaign", since: "1.0.0", title: "Tạo & quản lý campaign", goal: "Nháp → Đang chạy → Hoàn thành, cài đặt ngày, ngân sách, các bước.", steps: [
     { hash: "#/campaign", sel: "[data-act=new]", title: "Tạo campaign", body: "Campaign mới luôn bắt đầu ở trạng thái Nháp. Campaign nháp xoá được." },

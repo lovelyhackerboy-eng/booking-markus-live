@@ -177,8 +177,9 @@ export function animateCounts(root) {
   });
 }
 
-export function downloadFile(filename, text, mime = "text/csv;charset=utf-8") {
-  const blob = new Blob(["﻿" + text], { type: mime });
+/** data = chuỗi (thêm BOM để Excel đọc đúng tiếng Việt) hoặc Uint8Array (file nhị phân, giữ nguyên byte). */
+export function downloadFile(filename, data, mime = "text/csv;charset=utf-8") {
+  const blob = new Blob(typeof data === "string" ? ["\ufeff" + data] : [data], { type: mime });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = filename;

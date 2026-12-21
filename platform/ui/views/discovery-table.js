@@ -3,20 +3,26 @@
 // Cột giá chỉ vẽ cho vai trò có quyền "price", cột quan hệ cho quyền "contact" (máy chủ cũng không gửi cho vai trò khác).
 // Clip không nằm trong snapshot: chỉ tải của creator vừa mở, không tải cho cả bảng.
 
-import { $, $$, esc, icon, delegate, fmtNum, fmtPct, fmtDate, relTime } from "../core/ui.js";
-import { state, can, setPref, getCreator, inShortlist, pendingOf, activeList } from "../core/store.js";
+import { $, $$, esc, icon, delegate, toast, fmtNum, fmtPct, fmtDate, relTime } from "../core/ui.js";
+import { state, can, setPref, getCreator, pendingOf, activeList, rejectionOf, inShortlist, addCandidates } from "../core/store.js";
 import { api } from "../data/live.js";
 import { PLATFORMS } from "../data/catalog.js";
 import { channelOrder, metricPlatform, rateFor, SOW_KINDS, totalFollowers } from "../core/filters.js";
 import { brandChips, channelCells, creatorCell, money, plat, relBadge, repBadge, scorePill, stars, tierBadge, whyHtml } from "../core/parts.js";
 import { rejectedSlot } from "./rejection.js";
 import { saveLabel } from "./lists.js";
+import { openExportProfiles } from "./export-profiles.js";
 
 const SIZES = [10, 20, 50];
 const CLIPS = 5;
 const NONE = `<span class="faint">Chưa có</span>`;
 const val = (v, fmt) => (v == null ? NONE : `<strong class="num">${fmt(v)}</strong>`);
 const safe = (url) => (/^https?:\/\//i.test(url || "") ? esc(url) : "");
+
+/* ---------- Chọn nhiều: tick để xuất profile hoặc thêm vào Ứng viên; giữ qua các trang và khi đổi bộ lọc ---------- */
+const picked = new Set();
+const pickedList = () => [...picked].map(getCreator).filter(Boolean); // bỏ id không còn trong kho (vd. dữ liệu mẫu của hướng dẫn)
+export const pickedCount = () => pickedList().length;
 
 /* ---------- Dòng ---------- */
 /** Giá thấp nhất trên Sheet; đang lọc theo loại SOW thì lấy giá của loại đó. Giá chỉ ghi bằng chữ thì dẫn tới hồ sơ. */
@@ -29,11 +35,11 @@ function priceCell(c) {
 const columns = (active) => 6 + (can("price") ? 1 : 0) + (can("contact") ? 1 : 0) + (active ? 1 : 0); // cột brand ẩn bằng CSS vẫn tính
 
 function rowHtml(r, active, flagBrands) {
-  const c = r.c, mp = metricPlatform(c, state.filters), h = c.channels[mp], picked = inShortlist(c.id), pend = pendingOf(c.id);
+  const c = r.c, mp = metricPlatform(c, state.filters), h = c.channels[mp], on = picked.has(c.id), pend = pendingOf(c.id);
   const why = whyHtml(r, active), open = expanded.has(c.id), from = `${PLATFORMS[mp].label}${h.sample ? ` · ${h.sample} clip` : ""}`;
-  return `<tbody class="${picked ? "is-selected" : ""} ${c.rel.status === "dnr" ? "is-flagged" : ""}">
+  return `<tbody class="${on ? "is-selected" : ""} ${c.rel.status === "dnr" ? "is-flagged" : ""}">
     <tr>
-      <td class="t-check"><label class="check" title="${activeList() ? `Thêm vào Ứng viên của campaign “${esc(activeList().name)}”` : "Chưa có campaign đang làm"}"><input type="checkbox" data-shortlist="${c.id}" ${picked ? "checked" : ""} ${activeList() && can("edit") ? "" : "disabled"} aria-label="Thêm ${esc(c.name)} vào Ứng viên ${activeList() ? "của campaign " + esc(activeList().name) : ""}" /></label></td>
+      <td class="t-check"><label class="check"><input type="checkbox" data-pick="${c.id}" data-tour="pick" ${on ? "checked" : ""} aria-label="Chọn ${esc(c.name)}" /></label></td>
       <td class="t-main">${creatorCell(c)}<span class="row-acts">${tierBadge(c.tier)}${rejectedSlot(c)}${repBadge(c)}</span>
         <span class="row-acts"><button class="btn btn-sm row-more" type="button" data-more="${c.id}" data-tour="row-more" aria-expanded="${open}" aria-controls="more-${c.id}" aria-label="Xem clip và link của ${esc(c.name)}">${icon("chevD", 14)} Xem clip</button><button class="btn btn-sm btn-primary" type="button" data-save="${c.id}" data-compact aria-haspopup="menu" title="Lưu vào campaign">${saveLabel(c.id, true)}</button></span></td>
       ${can("price") ? `<td data-label="Giá tham khảo" class="t-right">${priceCell(c)}</td>` : ""}
@@ -49,12 +55,33 @@ function rowHtml(r, active, flagBrands) {
 
 export function tableHtml(list, active, flagBrands) {
   return `<div class="dt-wrap" id="${"tbl" + (active ? "-fit" : "")}"><table class="dt disc-table">
-    <thead><tr><th class="t-check"><span class="sr-only">Ứng viên của campaign đang làm</span></th><th>Creator</th>${can("price") ? `<th class="t-right">Giá tham khảo</th>` : ""}<th class="t-right">View trung bình</th><th class="t-right"><abbr title="Engagement rate: tỉ lệ tương tác">ER</abbr></th><th title="Bấm vào từng kênh để mở trang của creator">Kênh ${icon("external", 12)}</th><th data-f="brands">Brand đã hợp tác</th>${can("contact") ? "<th>Quan hệ</th>" : ""}${active ? "<th>Phù hợp</th>" : ""}</tr></thead>
+    <thead><tr><th class="t-check"><label class="check" title="Chọn cả trang"><input type="checkbox" data-pick-all ${list.every((r) => picked.has(r.c.id)) ? "checked" : ""} aria-label="Chọn cả trang này" /></label></th><th>Creator</th>${can("price") ? `<th class="t-right">Giá tham khảo</th>` : ""}<th class="t-right">View trung bình</th><th class="t-right"><abbr title="Engagement rate: tỉ lệ tương tác">ER</abbr></th><th title="Bấm vào từng kênh để mở trang của creator">Kênh ${icon("external", 12)}</th><th data-f="brands">Brand đã hợp tác</th>${can("contact") ? "<th>Quan hệ</th>" : ""}${active ? "<th>Phù hợp</th>" : ""}</tr></thead>
     ${list.map((r) => rowHtml(r, active, flagBrands)).join("")}
   </table></div>`;
 }
 /** Dòng giải thích số trong bảng: nói thẳng giá là giá gì, cho việc gì. */
 export const tableNote = () => `<p class="faint tbl-note">${can("price") ? "<strong>Giá tham khảo</strong> là giá thấp nhất đang ghi trên Google Sheet, cho loại việc ghi ngay dưới số. Đây là giá mua, chưa thương lượng. " : ""}View trung bình và ER tính trên kênh chính, hoặc trên nền tảng bạn đang lọc.</p>`;
+
+/** Thanh nổi khi đang chọn: đứng thay thanh "N ứng viên" để không chồng hai thanh. */
+export function pickDock() {
+  const n = pickedCount(), l = activeList();
+  return `<div class="dock dock-pick" role="region" aria-label="Creator đang chọn">
+    <span>${icon("checkCircle", 16)} Đã chọn <strong>${n}</strong></span><button class="btn btn-sm btn-ghost" type="button" data-pick-clear>Bỏ chọn</button><span class="spacer"></span>
+    ${can("edit") && l ? `<button class="btn btn-sm" type="button" data-pick-add title="Thêm vào Ứng viên của campaign ${esc(l.name)}">${icon("plus", 14)} Thêm vào Ứng viên</button>` : ""}
+    <button class="btn btn-sm btn-primary" type="button" data-pick-export>${icon("export", 14)} Xuất ${n} profile</button></div>`;
+}
+/** Thêm người đã chọn vào Ứng viên của campaign đang làm. Người từng bị loại thì không thêm lặng lẽ: nêu tên để thêm từng người. */
+async function addPicked() {
+  const l = activeList(), list = pickedList(), no = list.filter((c) => rejectionOf(c.id, l.id));
+  const fresh = list.filter((c) => !no.includes(c) && !inShortlist(c.id, l.id) && !l.entries.some((e) => e.id === c.id));
+  const here = list.length - no.length - fresh.length;
+  if (fresh.length && !(await addCandidates(l.id, fresh.map((c) => c.id)))) return;
+  fresh.forEach((c) => picked.delete(c.id));
+  const dnr = fresh.filter((c) => c.rel.status === "dnr");
+  if (dnr.length) toast("Lưu ý: Do-Not-Recommend", `${dnr.map((c) => c.name).join(", ")} đang bị đánh dấu không đề xuất.`, "danger");
+  if (no.length) toast(`Chưa thêm ${no.length} người đã bị loại`, `${no.map((c) => c.name).join(", ")}. Bấm “Lưu” trên từng dòng nếu vẫn muốn thêm lại.`, "warning");
+  toast(fresh.length ? `Đã thêm ${fresh.length} creator vào Ứng viên` : "Không có ai mới để thêm", `${l.name}${here ? ` · ${here} người đã có sẵn trong campaign` : ""}`, fresh.length ? "" : "warning");
+}
 
 /* ---------- Dòng con: clip gần nhất + link trang ---------- */
 const expanded = new Set(); // creator đang mở (giữ khi bảng vẽ lại)
@@ -111,7 +138,18 @@ export function pagerHtml(p, total) {
 }
 
 /** Gắn sự kiện một lần cho cả màn. redraw = vẽ lại kết quả. */
-export function wireTable(root, redraw) {
+export function wireTable(root, redraw, drawDock) {
+  const sync = () => {
+    $$("[data-pick]", root).forEach((cb) => { cb.checked = picked.has(cb.dataset.pick); cb.closest("tbody").classList.toggle("is-selected", cb.checked); });
+    $$("[data-pick-all]", root).forEach((cb) => { cb.checked = $$("[data-pick]", cb.closest("table")).every((x) => x.checked); });
+    drawDock();
+  };
+  const flip = (id, on) => { if (on) picked.add(id); else picked.delete(id); };
+  delegate(root, "change", "[data-pick]", (e, cb) => { flip(cb.dataset.pick, cb.checked); sync(); });
+  delegate(root, "change", "[data-pick-all]", (e, cb) => { $$("[data-pick]", cb.closest("table")).forEach((x) => flip(x.dataset.pick, cb.checked)); sync(); });
+  delegate(root, "click", "[data-pick-clear]", () => { picked.clear(); sync(); $("[data-pick]", root)?.focus({ preventScroll: true }); });
+  delegate(root, "click", "[data-pick-export]", () => openExportProfiles(pickedList().map((c) => ({ c }))));
+  delegate(root, "click", "[data-pick-add]", async (e, b) => { b.disabled = true; await addPicked(); sync(); });
   delegate(root, "click", "[data-more]", (e, b) => toggleMore(b));
   delegate(root, "click", "[data-more-retry]", (e, b) => { const id = b.dataset.moreRetry; fetchClips(id); $(`[id="more-${id}"] .more-in`, root).innerHTML = moreBody(getCreator(id)); $(`[data-more="${id}"]`, root).focus(); });
   delegate(root, "click", "[data-page]", (e, b) => {
