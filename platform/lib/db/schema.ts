@@ -251,8 +251,9 @@ export const campaignRejections = mysqlTable(
 );
 
 /* ---------- Campaign comments ("Trao đổi") ---------- */
-// Discussion of one campaign, optionally about one creator in it. Everyone who can see the campaign reads and writes
-// (lib/campaigns/comments.ts). `notes` cannot hold these: it always belongs to a creator. Deleting only sets deletedAt.
+// Discussion of one campaign, optionally about one creator in it. Internal unless viewerVisible = 1: viewers get only
+// shared comments and their own (lib/campaigns/comments.ts). `notes` cannot hold these: it always belongs to a creator.
+// Deleting only sets deletedAt.
 export const campaignComments = mysqlTable(
   "campaign_comments",
   {
@@ -263,6 +264,7 @@ export const campaignComments = mysqlTable(
     body: text("body").notNull(),
     createdAt: ts("created_at").notNull(),
     deletedAt: ts("deleted_at"),
+    viewerVisible: int("viewer_visible").notNull().default(0), // 0 = internal, also for every comment written before this column
   },
   (t) => [index("campaign_comments_campaign_idx").on(t.campaignId)],
 );

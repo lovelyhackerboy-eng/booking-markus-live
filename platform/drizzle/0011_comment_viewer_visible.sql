@@ -1,0 +1,1 @@
+ALTER TABLE `campaign_comments` ADD `viewer_visible` int DEFAULT 0 NOT NULL;

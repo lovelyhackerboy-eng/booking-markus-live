@@ -1,4 +1,4 @@
-// GET  /v2/api/campaigns/:id/comments → comments of a campaign the caller can see, plus the names that can be tagged.
+// GET  /v2/api/campaigns/:id/comments → the comments this caller may read (viewers: shared ones and their own), plus the names that can be tagged.
 // POST /v2/api/campaigns/:id/comments { op: add | remove } (same origin + CSRF; no `edit` needed: whoever sees it may write).
 import { requireUser, requireWrite } from "@/lib/auth/session";
 import { applyCommentOp, commentOpSchema, listComments } from "@/lib/campaigns/comments";

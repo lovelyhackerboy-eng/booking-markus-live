@@ -215,10 +215,11 @@ Gom tất cả việc còn lại của đợt A thành **một lượt**:
 
 ### A7. Bình luận chung theo campaign (✅, UI + DB)
 - **Vì sao:** Booking gửi shortlist cho Account hoặc cấp trên xin duyệt; cần gom feedback một chỗ, có lịch sử (slide 6, 13 bước 6).
-- **DB:** bảng mới `campaign_comments (id, campaign_id, creator_id null, author_email, body text, created_at, deleted_at null)`. Bảng `notes` hiện **bắt buộc** gắn creator nên không dùng lại được.
-- **Server:** API `GET/POST /v2/api/campaigns/[id]/comments`. Ai thấy campaign thì đọc và viết được. Xoá mềm: chỉ tác giả hoặc Admin.
-- **UI:** khung "Trao đổi" ở trang campaign (mọi bước) và ở từng KOL trong campaign; tag người bằng `@tên` (danh sách team từ snapshot).
-- **Đạt khi:** người không thấy campaign thì không đọc được bình luận (test API); tải lại vẫn còn.
+- **Ai đọc được (Đạt chốt 22/12, thay luật cũ "ai thấy campaign đều đọc hết"):** câu của team mặc định **nội bộ**; tick "Cho Viewer thấy" thì Viewer mới đọc được. Viewer viết thì ai xem được campaign cũng đọc được.
+- **DB:** bảng mới `campaign_comments (id, campaign_id, creator_id null, author_email, body text, created_at, deleted_at null, viewer_visible int default 0)`. Dòng có trước cột này là nội bộ. Bảng `notes` hiện **bắt buộc** gắn creator nên không dùng lại được.
+- **Server:** API `GET/POST /v2/api/campaigns/[id]/comments`. Ai thấy campaign thì viết được. Viewer chỉ nhận câu được chia sẻ và câu của mình, lọc ngay trong câu truy vấn; không lộ nội dung, id, số đếm hay cờ của câu nội bộ. Ai được đọc nội bộ do `seesInternal` (`lib/auth/roles.ts`) quyết định, dùng chung với "Đã loại". Xoá mềm: chỉ tác giả hoặc Admin; Viewer xoá câu nội bộ thì nhận 404.
+- **UI:** khung "Trao đổi" ở trang campaign (mọi bước) và ở từng KOL trong campaign; tag người bằng `@tên` (danh sách người thấy campaign, từ API bình luận). Team thấy nhãn "Nội bộ" / "Viewer thấy được" trên từng câu; Viewer không có ô tick và nhãn. Chưa làm: đổi trạng thái sau khi gửi.
+- **Đạt khi:** người không thấy campaign thì không đọc được bình luận, Viewer không nhận dấu vết nào của câu nội bộ (test API); tải lại vẫn còn.
 
 ### A8. Báo giá KOL 2 bản (🟨, UI + DB). Làm ngay phần lõi; mẫu và quy tắc chờ Q1–Q4
 - **Vì sao:** mục tiêu chính của đợt launch: BD xuất **báo giá ước tính**, Booking xuất **báo giá hoàn chỉnh** gần như không phải chỉnh (slide 3, 6).

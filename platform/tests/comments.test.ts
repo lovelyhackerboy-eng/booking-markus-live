@@ -1,6 +1,8 @@
-// "Trao đổi" (campaign comments) against a real MariaDB: who reads and writes, what a viewer receives, soft delete.
+// "Trao đổi" (campaign comments) against a real MariaDB: who reads and writes, what a viewer receives (shared comments and
+// their own, no trace of the rest), soft delete.
+import { readFileSync } from "node:fs";
 import path from "node:path";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/mysql2/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setDirectoryForTests } from "@/lib/auth/directory";
@@ -13,8 +15,10 @@ const TEST_DB = process.env.TEST_DATABASE_URL;
 const ORIGIN = "http://localhost:3100";
 const CAMPAIGNS = "@/app/api/campaigns/route";
 const CAMPAIGN = "@/app/api/campaigns/[id]/route";
+const SNAPSHOT = "@/app/api/snapshot/route";
+const REPORT = "@/app/api/campaigns/[id]/report/route";
 const COMMENTS = "@/app/api/campaigns/[id]/comments/route";
-type Comment = { id: number; creatorId: string | null; authorName: string; body: string; mine: boolean; canDelete: boolean };
+type Comment = { id: number; creatorId: string | null; authorName: string; body: string; mine: boolean; canDelete: boolean; viewerVisible?: boolean };
 
 describe.skipIf(!TEST_DB)("campaign comments (Trao đổi)", () => {
   const cookies: Record<string, { cookie: string; csrf: string }> = {};
@@ -27,7 +31,8 @@ describe.skipIf(!TEST_DB)("campaign comments (Trao đổi)", () => {
   };
   const read = (as: string, campaign = id) => call(as, COMMENTS, "GET", undefined, campaign);
   const write = (as: string, body: unknown, campaign = id) => call(as, COMMENTS, "POST", body, campaign);
-  const add = async (as: string, body: string, creatorId?: string) => (await write(as, { op: "add", body, creatorId })).json.comment as Comment;
+  const add = async (as: string, body: string, creatorId?: string, viewerVisible?: boolean) => (await write(as, { op: "add", body, creatorId, viewerVisible })).json.comment as Comment;
+  const bodies = async (as: string) => (await read(as)).json.comments.map((c: Comment) => c.body) as string[];
   const op = (body: unknown) => call("planner", CAMPAIGN, "POST", body, id);
   let id = "";
 
@@ -56,9 +61,9 @@ describe.skipIf(!TEST_DB)("campaign comments (Trao đổi)", () => {
     await closeDb();
   });
 
-  it("everyone who sees the campaign reads and writes, oldest first; names only, no e-mail in the answer", async () => {
-    await add("planner", "  Khách muốn thêm 2 bạn mẹ bỉm  ");
-    await add("manager", "Đồng ý", "CR-0003");
+  it("everyone who sees the campaign writes; shared comments reach all of them, oldest first; names only, no e-mail in the answer", async () => {
+    await add("planner", "  Khách muốn thêm 2 bạn mẹ bỉm  ", undefined, true);
+    await add("manager", "Đồng ý", "CR-0003", true);
     expect((await write("viewer", { op: "add", body: "Bên em ưu tiên Hà Nội" })).status).toBe(201);
     const r = await read("viewer");
     expect(r.status).toBe(200);
@@ -68,6 +73,83 @@ describe.skipIf(!TEST_DB)("campaign comments (Trao đổi)", () => {
       ["Khách xem", "Bên em ưu tiên Hà Nội", null, true, true],
     ]);
     for (const as of ["viewer", "planner"]) expect((await read(as)).text).not.toContain("@markus.test");
+  });
+
+  it("the team's comment is internal unless it says otherwise; the whole team reads both kinds", async () => {
+    const a = await add("planner", "Không gửi cờ");
+    const b = await add("manager", "Cờ tắt", "CR-0003", false);
+    const c = await add("planner", "Cho khách đọc", "CR-0003", true);
+    expect([a, b, c].map((x) => x.viewerVisible)).toEqual([false, false, true]);
+    expect((await write("planner", { op: "add", body: "x", viewerVisible: "1" })).status).toBe(422);
+    for (const as of ["planner", "manager", "admin"]) {
+      expect((await read(as)).json.comments.map((x: Comment) => [x.body, x.viewerVisible])).toEqual([["Không gửi cờ", false], ["Cờ tắt", false], ["Cho khách đọc", true]]);
+    }
+    expect(await bodies("viewer")).toEqual(["Cho khách đọc"]);
+  });
+
+  it("a viewer gets no trace of internal comments: answers with and without them are the same bytes", async () => {
+    await add("planner", "Cho khách đọc", undefined, true);
+    const before = await read("viewer");
+    const hidden = [await add("planner", "NOIBO-41 giá mua 5tr"), await add("manager", "NOIBO-42", "CR-0003"), await add("admin", "NOIBO-43", "CR-0004", false)];
+    const after = await read("viewer");
+    expect(after.text).toBe(before.text);
+    expect(Object.keys(after.json).sort()).toEqual(["comments", "ok", "people"]);
+    expect(Object.keys(after.json.comments[0]).sort()).toEqual(["authorName", "body", "canDelete", "createdAt", "creatorId", "id", "mine"]);
+    // The other answers a viewer gets about this campaign do not mention comments at all.
+    for (const [mod, campaign] of [[SNAPSHOT, undefined], [CAMPAIGNS, undefined], [REPORT, id]] as const) {
+      const r = await call("viewer", mod, "GET", undefined, campaign);
+      expect([mod, r.status]).toEqual([mod, 200]);
+      expect(r.text).toContain(id);
+      expect(r.text).not.toMatch(/NOIBO|viewerVisible|viewer_visible/);
+    }
+    for (const c of hidden) expect(after.json.comments.map((x: Comment) => x.id)).not.toContain(c.id);
+  });
+
+  it("a viewer's comment is visible to all, whatever flag they send; the answer carries no flag", async () => {
+    for (const viewerVisible of [false, true, undefined]) {
+      const r = await write("viewer", { op: "add", body: "Khách viết", viewerVisible });
+      expect(r.status).toBe(201);
+      expect(r.text).not.toContain("viewerVisible");
+    }
+    const rows = await db().select({ v: campaignComments.viewerVisible }).from(campaignComments).where(eq(campaignComments.campaignId, id));
+    expect(rows.map((r) => r.v)).toEqual([1, 1, 1]);
+    expect((await read("planner")).json.comments.every((c: Comment) => c.viewerVisible)).toBe(true);
+  });
+
+  it("a viewer deleting an internal comment by a guessed id gets exactly the answer for an id that does not exist", async () => {
+    const c = await add("planner", "Nội bộ");
+    const guess = await write("viewer", { op: "remove", id: c.id });
+    const none = await write("viewer", { op: "remove", id: 2_000_000_000 });
+    expect([guess.status, guess.text]).toEqual([404, none.text]);
+    expect(none.status).toBe(404);
+    expect(await bodies("planner")).toEqual(["Nội bộ"]); // still there
+  });
+
+  it("rejected creator: internal comments stay hidden, and a viewer cannot find out who was rejected by writing about them", async () => {
+    await add("planner", "Loại vì giá", "CR-0003");
+    await op({ op: "reject", creatorId: "CR-0003", reason: "Giá cao" });
+    await add("planner", "Vẫn nội bộ", "CR-0003");
+    expect((await read("viewer")).json.comments).toEqual([]);
+    const rejected = await write("viewer", { op: "add", body: "x", creatorId: "CR-0003" });
+    const outside = await write("viewer", { op: "add", body: "x", creatorId: "CR-0009" });
+    expect([rejected.status, rejected.text]).toEqual([422, outside.text]);
+    await add("planner", "Khách hỏi về bạn này", "CR-0003", true); // shared: now the viewer may answer in that thread
+    expect((await write("viewer", { op: "add", body: "Dạ em hiểu", creatorId: "CR-0003" })).status).toBe(201);
+    expect(await bodies("viewer")).toEqual(["Khách hỏi về bạn này", "Dạ em hiểu"]);
+    expect(await bodies("planner")).toHaveLength(4);
+  });
+
+  it("migration 0011: comments written before it become internal; a viewer still reads their own", async () => {
+    await db().execute(sql.raw("ALTER TABLE campaign_comments DROP COLUMN viewer_visible")); // the table as 0010 left it
+    try {
+      for (const [email, body] of [["ngocanh@markus.test", "Câu cũ của team"], ["khach@markus.test", "Câu cũ của khách"]]) {
+        await db().execute(sql`INSERT INTO campaign_comments (campaign_id, author_email, body, created_at) VALUES (${id}, ${email}, ${body}, NOW(3))`);
+      }
+    } finally {
+      await db().execute(sql.raw(readFileSync(path.resolve(__dirname, "..", "drizzle", "0011_comment_viewer_visible.sql"), "utf8")));
+    }
+    expect((await read("planner")).json.comments.map((c: Comment) => [c.body, c.viewerVisible])).toEqual([["Câu cũ của team", false], ["Câu cũ của khách", false]]);
+    expect(await bodies("viewer")).toEqual(["Câu cũ của khách"]);
   });
 
   it("someone who cannot see the campaign gets 404 for reading, writing and deleting; signed out 401", async () => {
@@ -117,7 +199,7 @@ describe.skipIf(!TEST_DB)("campaign comments (Trao đổi)", () => {
   });
 
   it("only the author or an admin deletes; the text is never sent again, but the row stays", async () => {
-    const c = await add("planner", "Câu lỡ tay 77");
+    const c = await add("planner", "Câu lỡ tay 77", undefined, true);
     for (const as of ["viewer", "manager"]) {
       const r = await write(as, { op: "remove", id: c.id });
       expect([as, r.status, r.json.error]).toEqual([as, 403, "forbidden"]);
@@ -158,7 +240,7 @@ describe.skipIf(!TEST_DB)("campaign comments (Trao đổi)", () => {
     const rows = await db().select().from(auditLog).where(and(eq(auditLog.target, "campaign:" + id), eq(auditLog.actorEmail, "ngocanh@markus.test"))).orderBy(desc(auditLog.id)).limit(2);
     expect(rows.map((r) => [r.action, r.after])).toEqual([
       ["campaign.comment_remove", JSON.stringify({ id: c.id, creatorId: "CR-0003" })],
-      ["campaign.comment", JSON.stringify({ id: c.id, creatorId: "CR-0003" })],
+      ["campaign.comment", JSON.stringify({ id: c.id, creatorId: "CR-0003", viewerVisible: 0 })],
     ]);
   });
 });

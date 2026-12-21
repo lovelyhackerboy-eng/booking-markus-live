@@ -78,6 +78,13 @@
       "when": 1797889329411,
       "tag": "0010_campaign_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1797895228167,
+      "tag": "0011_comment_viewer_visible",
+      "breakpoints": true
     }
   ]
 }

@@ -103,14 +103,16 @@ const button = (cls, text, key) => { const b = node("button", `btn btn-sm ${cls}
 let seq = 0;
 
 /**
- * mountCommentBox(root, options) → { refresh(), destroy(), text() }
- *   load()  → Promise<Comment[]>      send(body) → Promise<Comment>      remove(id) → Promise
+ * mountCommentBox(root, options) → { refresh(), destroy(), text(), shared() }
+ *   load()  → Promise<Comment[]>      send(body, shared) → Promise<Comment>      remove(id) → Promise
  *   Comment = { id, authorName, body, createdAt, canDelete }
- *   members() → [{ name }]            note() → dòng nhắc dưới ô nhập ({ text, warn })
+ *   members() → [{ name }]            note(shared) → dòng nhắc dưới ô nhập ({ text, warn })
+ *   share: chữ của ô tick cạnh ô nhập ("" = không có ô tick) · initialShared: tick dở lần trước
+ *   tag(comment) → { text, cls } | null: nhãn ai đọc được bình luận này
  *   about(comment) → { text, open } | null: bình luận này nói về ai (khung chung của campaign)
  *   heading: có dòng tiêu đề không · initial: chữ đang gõ dở lần trước · empty: câu khi chưa có bình luận
  */
-export function mountCommentBox(root, { load, send, remove, members = () => [], note = () => null, about = () => null, heading = true, initial = "", empty = "Chưa có bình luận nào." }) {
+export function mountCommentBox(root, { load, send, remove, members = () => [], note = () => null, about = () => null, tag = () => null, share = "", heading = true, initial = "", initialShared = false, empty = "Chưa có bình luận nào." }) {
   const id = "cb" + ++seq;
   const ctl = new AbortController(), on = (el, type, fn) => el.addEventListener(type, fn, { signal: ctl.signal });
   let dead = false, token = 0, comments = [], state = "loading", loadError = "";
@@ -139,7 +141,13 @@ export function mountCommentBox(root, { load, send, remove, members = () => [], 
   sendErr.setAttribute("role", "alert");
   submit.type = "submit";
   hint.id = id + "-note";
-  const bar = node("div", "cb-bar");
+  const bar = node("div", "cb-bar"), shareRow = node("label", "check cb-share"), shareBox = node("input");
+  shareBox.type = "checkbox";
+  shareBox.checked = !!share && initialShared;
+  shareBox.setAttribute("aria-describedby", hint.id);
+  shareRow.dataset.tour = "comment-share";
+  shareRow.append(shareBox, node("span", "", share));
+  if (share) bar.append(shareRow);
   bar.append(node("span", "faint cb-keys", "Ctrl/Cmd + Enter để gửi"), counter, node("span", "spacer"), submit);
   form.append(wrap, sendErr, bar, hint);
   box.append(list, status, delErr, form);
@@ -158,7 +166,7 @@ export function mountCommentBox(root, { load, send, remove, members = () => [], 
     sendErr.hidden = !err;
     sendErr.textContent = err;
   }
-  const drawNote = () => { const n = note(); hint.hidden = !n; hint.replaceChildren(...(n ? [n.text, ...(n.warn ? [node("strong", "", " " + n.warn)] : [])] : [])); };
+  const drawNote = () => { const n = note(shareBox.checked); hint.hidden = !n; hint.replaceChildren(...(n ? [...(n.warn ? [node("strong", "", n.warn), " "] : []), n.text] : [])); };
 
   /* --- gợi ý @tên --- */
   function closePop() {
@@ -215,7 +223,9 @@ export function mountCommentBox(root, { load, send, remove, members = () => [], 
     const li = node("li", "cb-item"), meta = node("div", "cb-meta"), t = commentTime(c.createdAt), when = node("time", "faint", t.label), a = about(c);
     when.dateTime = c.createdAt;
     when.title = t.full;
+    const who = tag(c);
     meta.append(node("strong", "", c.authorName), when);
+    if (who) meta.append(node("span", `badge cb-who ${who.cls}`, who.text));
     if (a) { const b = node("button", "badge cb-about", a.text); b.type = "button"; b.dataset.key = "about:" + c.id; b.title = "Mở trao đổi về creator này"; b.addEventListener("click", a.open); meta.append(b); }
     if (c.canDelete && asking !== c.id) {
       const b = button("btn-ghost cb-end", "Xoá", "del:" + c.id);
@@ -231,7 +241,7 @@ export function mountCommentBox(root, { load, send, remove, members = () => [], 
       yes.disabled = no.disabled = deleting === c.id;
       yes.onclick = () => del(c.id);
       no.onclick = () => { asking = null; deleteError = ""; drawList("del:" + c.id); };
-      q.append(node("span", "", "Xoá bình luận này? Mọi người sẽ không đọc được nữa."), yes, no);
+      q.append(node("span", "", "Xoá bình luận này? Xoá rồi không ai đọc được nữa."), yes, no);
       li.append(q);
     }
     return li;
@@ -282,14 +292,15 @@ export function mountCommentBox(root, { load, send, remove, members = () => [], 
     const inside = form.contains(document.activeElement);
     closePop(); sync();
     let made = null;
-    try { made = await send(input.value.trim()); } catch (e) { sendError = e.message; }
+    try { made = await send(input.value.trim(), shareBox.checked); } catch (e) { sendError = e.message; }
     if (dead) return;
     sending = false;
     if (made) {
       token++; // lượt tải đang chạy dở chưa có bình luận này: bỏ
       if (state === "ready") comments = [...comments, made];
       input.value = "";
-      grow();
+      shareBox.checked = false; // mỗi câu tự chọn lại: không để câu sau vô tình cho khách đọc
+      grow(); drawNote();
       if (state === "ready") { drawList(); toEnd(); } else refresh();
     }
     sync();
@@ -314,6 +325,8 @@ export function mountCommentBox(root, { load, send, remove, members = () => [], 
     }
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitNow(); }
   });
+  on(shareBox, "click", (e) => { if (sending) e.preventDefault(); }); // đang gửi thì không đổi được, câu đã gửi theo lựa chọn cũ
+  on(shareBox, "change", drawNote);
   on(form, "submit", (e) => { e.preventDefault(); submitNow(); });
 
   sync(); drawNote(); refresh();
@@ -321,6 +334,7 @@ export function mountCommentBox(root, { load, send, remove, members = () => [], 
   return {
     refresh,
     text: () => (dead ? "" : input.value),
+    shared: () => !dead && shareBox.checked,
     destroy() { if (dead) return; dead = true; token++; ctl.abort(); root.replaceChildren(); },
   };
 }

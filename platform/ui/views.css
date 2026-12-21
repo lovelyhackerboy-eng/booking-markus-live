@@ -584,7 +584,8 @@ a.chan-item:hover .num { text-decoration: underline; }
 .cb-opt { display: flex; align-items: center; min-height: 38px; padding: 0 var(--sp-3); border-radius: var(--r-sm); font-size: var(--fs-sm); cursor: pointer; overflow-wrap: anywhere; }
 .cb-opt:hover { background: var(--bg-soft); }
 .cb-opt.is-active { background: var(--primary-soft); color: var(--primary); }
-.cb-bar { display: flex; align-items: center; gap: var(--sp-3); }
+.cb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+.cb-share { min-height: 36px; font-size: var(--fs-sm); }
 .cb-keys, .cb-counter { font-size: var(--fs-xs); }
 .cb-counter.is-over { color: var(--danger-ink); font-weight: var(--fw-medium); }
 .cb-note { margin: 0; font-size: var(--fs-xs); color: var(--text-faint); }
@@ -594,7 +595,7 @@ a.chan-item:hover .num { text-decoration: underline; }
 .kb-acts, .rejected-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
 .kb-acts { margin: 0 calc(-1 * var(--sp-2)); }
 .kb-acts .btn { min-height: 36px; padding: 0 var(--sp-2); }
-@media (max-width: 760px), (pointer: coarse) { .cb .btn, .cb-opt { min-height: var(--tap); } .cb-about { min-height: 36px; } .cb-keys { display: none; } #camp-comments .cb { padding: var(--sp-4); } }
+@media (max-width: 760px), (pointer: coarse) { .cb .btn, .cb-opt, .cb-share { min-height: var(--tap); } .cb-about { min-height: 36px; } .cb-keys { display: none; } #camp-comments .cb { padding: var(--sp-4); } }
 
 /* ---------- views/discovery-table.js: kiểu xem Bảng ---------- */
 .tbl-note { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); }

@@ -38,12 +38,13 @@ export const CHECKPOINTS = [
     { sel: "[data-tour=camp-delete]", title: "Xoá campaign", body: "Xoá chỉ ẩn campaign khỏi danh sách và báo cáo — dữ liệu vẫn được giữ, Admin khôi phục được. Campaign đã chạy chỉ Admin xoá." },
     { hash: "#/campaign/demo-run?tab=ung-vien", sel: "[data-tour=camp-lifecycle]", title: "Vòng đời campaign", body: "Từ lên kế hoạch tới đang chạy và hoàn thành. Nút “Hoàn thành campaign” chốt số liệu để báo cáo; mở lại được nếu cần." },
     { sel: "[data-tour=camp-settings]", title: "Cài đặt campaign", body: "Mô tả / brief, KPI view, ngân sách, ngày chạy, khoảng ngày theo dõi bài đăng và thêm / sửa / xoá / sắp xếp các bước liên hệ." },
-    { since: "1.4.0", sel: "[data-tour=comments]", title: "Trao đổi chung", body: "Ghi ý kiến của khách hoặc cấp trên ở đây, bước nào cũng thấy. Ai xem được campaign đều đọc được, kể cả Viewer. Ghi @tên chỉ để tô nổi, người đó không nhận thông báo." },
+    { since: "1.4.0", sel: "[data-tour=comments]", title: "Trao đổi chung", body: "Ghi ý kiến về campaign ở đây, bước nào cũng có khung này. Ghi @tên chỉ để tô nổi, người đó không nhận thông báo." },
+    { since: "1.4.0", perm: "edit", sel: "[data-tour=comment-share]", title: "Nội bộ hay cho Viewer thấy", body: "Câu bạn viết mặc định là nội bộ, chỉ team đọc được. Muốn khách đọc thì tick ô này trước khi gửi. Mỗi câu có nhãn “Nội bộ” hoặc “Viewer thấy được”." },
   ] },
   { id: "candidates", since: "1.0.0", title: "Chọn & duyệt ứng viên", goal: "So sánh, ước tính KPI, duyệt creator sang bước Liên hệ.", steps: [
     { hash: "#/campaign/demo-run?tab=ung-vien", sel: ".project-bar", title: "Ước tính KPI", body: "View dự kiến của creator đã duyệt so với KPI của campaign — biết ngay còn thiếu bao nhiêu." },
     { since: "1.4.0", perm: "price", sel: "[data-tour=budget]", title: "Cân ngân sách", body: "Tổng giá của creator đã duyệt và ứng viên so với ngân sách campaign, còn lại bao nhiêu và CPV ước tính. Vượt thì thanh chuyển đỏ và ghi rõ vượt mấy đồng. Ai chưa có giá được đếm riêng." },
-    { since: "1.4.0", sel: "[data-tour=comment-kol]", title: "Trao đổi về từng creator", body: "Bấm để hỏi hoặc góp ý riêng về creator này. Số trong ngoặc là số bình luận đã có; khung Trao đổi cuối trang gom lại tất cả." },
+    { since: "1.4.0", sel: "[data-tour=comment-kol]", title: "Trao đổi về từng creator", body: "Bấm để hỏi hoặc góp ý riêng về creator này. Câu gửi ở đây cũng hiện trong khung Trao đổi cuối trang, kèm tên creator." },
     { perm: "edit", sel: "[data-commit], [data-act=commit-all]", title: "Duyệt ứng viên", body: "Bấm Duyệt để chuyển creator sang bước Liên hệ. Có thể duyệt từng người hoặc cả danh sách." },
     { since: "1.4.0", perm: "edit", sel: "[data-tour=reject]", title: "Loại kèm lý do", body: "Creator không hợp thì bấm Loại và chọn lý do. Cả nhóm thấy lý do nên không đề xuất lại nhầm. Ở bước Liên hệ cũng có nút này." },
     { since: "1.4.0", perm: "edit", sel: "[data-tour=rejected]", title: "Xem lại người đã loại", body: "Mở mục này để xem ai bị loại và vì sao. Bấm “Đưa lại” thì creator về bước Ứng viên. Thêm lại từ Khám phá thì app hỏi trước." },
@@ -222,7 +223,7 @@ export async function start(ids, { onlyAfter } = {}) {
   if (!all.length) return;
   closePanel();
   const back = location.hash;
-  if (!inDemo()) { invalidateReports(); invalidateAdmin(); enterDemo(makeDemo(), demoApi); }
+  if (!inDemo()) { invalidateReports(); invalidateAdmin(); enterDemo(makeDemo(can("edit")), demoApi); }
   cur = { all, i: 0, back, newsOnly: !!onlyAfter };
   show();
 }

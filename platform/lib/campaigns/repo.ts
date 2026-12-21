@@ -2,7 +2,7 @@
 import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "../db/client";
 import { campaignCandidates, campaignEntries, campaignMembers, campaignRejections, campaigns, users } from "../db/schema";
-import { can } from "../auth/roles";
+import { can, seesInternal } from "../auth/roles";
 import type { CurrentUser } from "../auth/session";
 import { stepsOf } from "./steps";
 
@@ -31,7 +31,7 @@ export async function listCampaigns(u: Pick<CurrentUser, "email" | "role">) {
   ]);
   const steps = await stepsOf(ids);
   // "Đã loại" and its reasons are working notes of the team: not queried for roles that cannot edit campaigns.
-  const edit = can(u.role, "edit");
+  const edit = seesInternal(u.role);
   const rej = edit ? await db().select().from(campaignRejections).where(inArray(campaignRejections.campaignId, ids)).orderBy(desc(campaignRejections.rejectedAt)) : [];
   const price = can(u.role, "price");
   const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);

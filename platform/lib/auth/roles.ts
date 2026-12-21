@@ -13,6 +13,9 @@ export const PERMS: Record<Role, readonly Perm[]> = {
 
 export const can = (role: Role, perm: Perm): boolean => PERMS[role].includes(perm);
 
+/** Working notes of the team (why a creator was rejected, internal comments). The one place that decides who gets them. */
+export const seesInternal = (role: Role): boolean => can(role, "edit");
+
 // Employees tab "Role" cell → role. Unknown text gets the least privilege.
 // Differs from PHP mk_role_text on purpose: "manager" is its own role in v2 (PHP folds it into planner).
 export function roleFromText(raw: unknown): Role {

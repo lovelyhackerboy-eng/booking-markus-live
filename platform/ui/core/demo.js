@@ -16,7 +16,8 @@ const ymd = (n) => day(n).slice(0, 10);
 
 let DB = null; // bộ dữ liệu của lần hướng dẫn hiện tại
 
-export function makeDemo() {
+/** team = người xem hướng dẫn sửa được campaign; Viewer chỉ nhận bình luận mẫu được chia sẻ, giống máy chủ thật. */
+export function makeDemo(team = true) {
   const used = new Set();
   const creators = Array.from({ length: 24 }, (_, i) => {
     let name;
@@ -67,13 +68,13 @@ export function makeDemo() {
     "demo-draft": [],
     "demo-done": [16, 17, 18].map((k, i) => post("demo-done", byId.get(ids[k]), i + 1, byId.get(ids[k]).heroPlatform, rnd(200e3, 600e3))),
   };
-  const said = (id, creatorId, authorName, body, h) => ({ id, creatorId, authorName, body, createdAt: day(h / 24), mine: false, canDelete: false });
+  const said = (id, creatorId, authorName, body, h, viewerVisible) => ({ id, creatorId, authorName, body, createdAt: day(h / 24), mine: false, canDelete: false, viewerVisible });
   const comments = [
-    said(1, null, "Account mẫu", "Khách muốn ưu tiên creator ở miền Nam, đăng trước 20/1.", 50),
-    said(2, ids[0], "Quản lý mẫu", "Bạn này hợp brief, @Bạn hỏi thêm lịch quay nhé.", 26),
-    said(3, ids[4], "Account mẫu", "Khách đã xem hồ sơ và thích.", 3),
-  ];
-  DB = { creators, campaigns, posts, byId, comments };
+    said(1, null, "Account mẫu", "Khách muốn ưu tiên creator ở miền Nam, đăng trước 20/1.", 50, true),
+    said(2, ids[0], "Quản lý mẫu", "Bạn này hợp brief, @Bạn hỏi thêm lịch quay nhé.", 26, false),
+    said(3, ids[4], "Khách mẫu", "Bên em đã xem hồ sơ và thích bạn này.", 3, true),
+  ].filter((c) => team || c.viewerVisible);
+  DB = { creators, campaigns, posts, byId, comments, team };
   return { creators, campaigns, bookings: [], activeListId: "demo-run" };
 }
 
@@ -100,9 +101,9 @@ export function demoApi(path, method, body) {
   if (path.startsWith("/ai/")) return fail("ai_unavailable"); // AI không chạy trên dữ liệu mẫu → giao diện dùng bộ lọc theo luật
   let m;
   if ((m = path.match(/^\/campaigns\/([^/]+)\/comments$/))) {
-    if (method === "GET") return Promise.resolve({ ok: true, comments: m[1] === "demo-run" ? [...DB.comments] : [], people: [{ name: "Bạn" }, { name: "Account mẫu" }, { name: "Quản lý mẫu" }], viewers: 0 });
+    if (method === "GET") return Promise.resolve({ ok: true, comments: m[1] === "demo-run" ? [...DB.comments] : [], people: [{ name: "Bạn" }, { name: "Account mẫu" }, { name: "Quản lý mẫu" }, { name: "Khách mẫu" }], viewers: 1 });
     if (body.op === "remove") { DB.comments = DB.comments.filter((c) => c.id !== body.id); return Promise.resolve({ ok: true, comment: null }); }
-    const comment = { id: DB.comments.length + 100, creatorId: body.creatorId || null, authorName: "Bạn", body: body.body, createdAt: new Date().toISOString(), mine: true, canDelete: true };
+    const comment = { id: DB.comments.length + 100, creatorId: body.creatorId || null, authorName: "Bạn", body: body.body, createdAt: new Date().toISOString(), mine: true, canDelete: true, viewerVisible: !DB.team || !!body.viewerVisible };
     if (m[1] === "demo-run") DB.comments.push(comment);
     return Promise.resolve({ ok: true, comment });
   }
