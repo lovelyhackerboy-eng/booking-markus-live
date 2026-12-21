@@ -38,7 +38,9 @@ export const CHECKPOINTS = [
   ] },
   { id: "candidates", since: "1.0.0", title: "Chọn & duyệt ứng viên", goal: "So sánh, ước tính KPI, duyệt creator sang bước Liên hệ.", steps: [
     { hash: "#/campaign/demo-run?tab=ung-vien", sel: ".project-bar", title: "Ước tính KPI", body: "View dự kiến của creator đã duyệt so với KPI của campaign — biết ngay còn thiếu bao nhiêu." },
-    { sel: "[data-commit], [data-act=commit-all]", title: "Duyệt ứng viên", body: "Bấm Duyệt để chuyển creator sang bước Liên hệ. Có thể duyệt từng người hoặc cả danh sách." },
+    { perm: "edit", sel: "[data-commit], [data-act=commit-all]", title: "Duyệt ứng viên", body: "Bấm Duyệt để chuyển creator sang bước Liên hệ. Có thể duyệt từng người hoặc cả danh sách." },
+    { since: "1.4.0", perm: "edit", sel: "[data-tour=reject]", title: "Loại kèm lý do", body: "Creator không hợp thì bấm Loại và chọn lý do. Cả nhóm thấy lý do nên không đề xuất lại nhầm. Ở bước Liên hệ cũng có nút này." },
+    { since: "1.4.0", perm: "edit", sel: "[data-tour=rejected]", title: "Xem lại người đã loại", body: "Mở mục này để xem ai bị loại và vì sao. Bấm “Đưa lại” thì creator về bước Ứng viên. Thêm lại từ Khám phá thì app hỏi trước." },
   ] },
   { id: "contact", since: "1.0.0", title: "Kéo thả tiến độ liên hệ", goal: "Đưa creator qua các bước tới “Đã chốt” bằng kanban.", steps: [
     { hash: "#/campaign/demo-run?tab=lien-he", sel: ".kanban", title: "Kanban các bước", body: "Mỗi cột là một bước (đổi được ở Cài đặt). Kéo thẻ creator sang cột khác để cập nhật — tự ghi vào CRM của creator." },
@@ -137,11 +139,13 @@ function place(el) {
   Object.assign(hole.style, { top: r.top - pad + "px", left: r.left - pad + "px", width: r.width + pad * 2 + "px", height: Math.min(r.height + pad * 2, innerHeight - 16) + "px" });
   const tw = Math.min(360, innerWidth - 32), th = tip.offsetHeight || 180;
   const step = cur.all[cur.i];
+  // Điện thoại: thanh "Chế độ hướng dẫn" nằm ở đáy, khung giải thích phải dừng phía trên nó (nếu không nút "Tiếp" bị che).
+  const bar = ui.banner.getBoundingClientRect(), floor = bar.top > innerHeight / 2 ? bar.top : innerHeight;
   let top, left;
   if (step.place === "right" && r.right + tw + 24 < innerWidth) { top = Math.max(16, r.top); left = r.right + 16; }
-  else if (r.bottom + th + 24 < innerHeight) { top = r.bottom + 14; left = r.left; }
+  else if (r.bottom + th + 24 < floor) { top = r.bottom + 14; left = r.left; }
   else if (r.top - th - 24 > 0) { top = r.top - th - 14; left = r.left; }
-  else { top = innerHeight - th - 16; left = r.left; }
+  else { top = floor - th - 16; left = r.left; }
   left = Math.max(16, Math.min(left, innerWidth - tw - 16));
   Object.assign(tip.style, { top: Math.max(16, top) + "px", left: left + "px", width: tw + "px" });
 }
@@ -197,8 +201,9 @@ function markDone(id) { const done = new Set(read().done || []); done.add(id); w
 export async function start(ids, { onlyAfter } = {}) {
   const cps = CHECKPOINTS.filter((c) => ids.includes(c.id));
   if (!cps.length) return;
-  const all = cps.flatMap((c) => c.steps.map((s, k) => ({ ...s, cpId: c.id, cpTitle: c.title, last: k === c.steps.length - 1 })))
-    .filter((s) => (!s.perm || can(s.perm)) && (!onlyAfter || newer(s.since || CHECKPOINTS.find((c) => c.id === s.cpId).since || "0", onlyAfter)));
+  // last tính sau khi bỏ bước không hợp quyền: bước cuối chỉ dành cho vai trò khác thì chặng vẫn được tính là xong.
+  const all = cps.flatMap((c) => c.steps.filter((s) => !s.perm || can(s.perm)).map((s, k, xs) => ({ ...s, cpId: c.id, cpTitle: c.title, last: k === xs.length - 1 })))
+    .filter((s) => (!onlyAfter || newer(s.since || CHECKPOINTS.find((c) => c.id === s.cpId).since || "0", onlyAfter)));
   if (!all.length) return;
   closePanel();
   const back = location.hash;

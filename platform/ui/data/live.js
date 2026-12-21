@@ -137,6 +137,7 @@ export function toList(c) {
     steps: c.steps && c.steps.length ? c.steps : DEFAULT_STEPS,
     entries: (c.entries || []).map((e) => ({ id: e.creatorId, stage: e.stage, position: e.position || 0, addedAt: e.addedAt })),
     candidates: c.candidates || [],
+    rejected: (c.rejected || []).map((r) => ({ id: r.creatorId, reason: r.reason, by: r.by || "", at: r.at })), // server chỉ gửi cho vai trò sửa được campaign
     createdAt: c.createdAt || null,
   };
 }

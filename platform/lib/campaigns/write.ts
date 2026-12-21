@@ -11,6 +11,7 @@ import { can } from "../auth/roles";
 import type { CurrentUser } from "../auth/session";
 import { fail } from "../http";
 import { visibleWhere } from "./repo";
+import { guardRejected, rejectCreator, unrejectCreator } from "./rejections";
 
 
 const id40 = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
@@ -46,14 +47,16 @@ export const opSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("restore") }),
   z.object({ op: z.literal("archive") }),
   z.object({ op: z.literal("members"), emails: z.array(z.string().email().max(190)).max(50) }),
-  z.object({ op: z.literal("addCandidate"), creatorId: id40, sow: z.enum(SOW_VALUES).nullable().optional() }),
+  z.object({ op: z.literal("addCandidate"), creatorId: id40, sow: z.enum(SOW_VALUES).nullable().optional(), confirmRejected: z.boolean().optional() }), // confirmRejected: the user was told this creator was rejected and adds them anyway
   z.object({ op: z.literal("removeCandidate"), creatorId: id40 }),
   z.object({ op: z.literal("setCandidateSow"), creatorId: id40, sow: z.enum(SOW_VALUES).nullable() }),
   z.object({ op: z.literal("clearCandidates") }),
   z.object({ op: z.literal("approve"), creatorIds: z.array(id40).min(1).max(200) }),
-  z.object({ op: z.literal("addEntry"), creatorId: id40 }),
+  z.object({ op: z.literal("addEntry"), creatorId: id40, confirmRejected: z.boolean().optional() }),
   z.object({ op: z.literal("removeEntry"), creatorId: id40 }),
   z.object({ op: z.literal("setStage"), creatorId: id40, stage: stepKey }),
+  z.object({ op: z.literal("reject"), creatorId: id40, reason: z.string().trim().min(1).max(300) }),
+  z.object({ op: z.literal("unreject"), creatorId: id40 }),
 ]);
 export type CampaignOp = z.infer<typeof opSchema>;
 
@@ -134,10 +137,13 @@ export async function applyCampaignOp(actor: Actor, id: string, op: CampaignOp):
     }
     case "addCandidate":
       await assertCreators([op.creatorId]);
-      await db()
-        .insert(campaignCandidates)
-        .values({ campaignId: id, creatorId: op.creatorId, sow: op.sow ?? null, addedBy: actor.email, addedAt: now })
-        .onDuplicateKeyUpdate({ set: { sow: op.sow ?? null } });
+      await db().transaction(async (tx) => {
+        await guardRejected(tx, id, [op.creatorId], op.confirmRejected);
+        await tx
+          .insert(campaignCandidates)
+          .values({ campaignId: id, creatorId: op.creatorId, sow: op.sow ?? null, addedBy: actor.email, addedAt: now })
+          .onDuplicateKeyUpdate({ set: { sow: op.sow ?? null } });
+      });
       break;
     case "removeCandidate":
       await db().delete(campaignCandidates).where(and(eq(campaignCandidates.campaignId, id), eq(campaignCandidates.creatorId, op.creatorId)));
@@ -157,6 +163,7 @@ export async function applyCampaignOp(actor: Actor, id: string, op: CampaignOp):
       );
       const fresh = ids.filter((x) => !existing.has(x));
       await db().transaction(async (tx) => {
+        await guardRejected(tx, id, ids);
         if (fresh.length) await tx.insert(campaignEntries).values(fresh.map((creatorId) => ({ campaignId: id, creatorId, stage: first, addedAt: now, updatedAt: now })));
         await tx.delete(campaignCandidates).where(and(eq(campaignCandidates.campaignId, id), inArray(campaignCandidates.creatorId, ids)));
         for (const creatorId of fresh)
@@ -164,16 +171,25 @@ export async function applyCampaignOp(actor: Actor, id: string, op: CampaignOp):
       });
       break;
     }
-    case "addEntry":
+    case "addEntry": {
       await assertCreators([op.creatorId]);
-      await db()
-        .insert(campaignEntries)
-        .values({ campaignId: id, creatorId: op.creatorId, stage: firstStep(await stepsFor(id)), addedAt: now, updatedAt: now })
-        .onDuplicateKeyUpdate({ set: { updatedAt: now } });
+      const first = firstStep(await stepsFor(id));
+      await db().transaction(async (tx) => {
+        await guardRejected(tx, id, [op.creatorId], op.confirmRejected);
+        await tx
+          .insert(campaignEntries)
+          .values({ campaignId: id, creatorId: op.creatorId, stage: first, addedAt: now, updatedAt: now })
+          .onDuplicateKeyUpdate({ set: { updatedAt: now } });
+      });
       break;
+    }
     case "removeEntry":
       await db().delete(campaignEntries).where(and(eq(campaignEntries.campaignId, id), eq(campaignEntries.creatorId, op.creatorId)));
       break;
+    case "reject":
+      return rejectCreator(actor, c, op.creatorId, op.reason); // writes its own audit row inside the transaction
+    case "unreject":
+      return unrejectCreator(actor, c, op.creatorId);
     case "setStage": {
       const [e] = await db().select().from(campaignEntries).where(and(eq(campaignEntries.campaignId, id), eq(campaignEntries.creatorId, op.creatorId))).limit(1);
       if (!e) fail(404, "not_found");

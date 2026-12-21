@@ -10,6 +10,7 @@ import { can } from "../auth/roles";
 import type { CurrentUser } from "../auth/session";
 import { fail } from "../http";
 import { visibleWhere } from "../campaigns/repo";
+import { guardRejected } from "../campaigns/rejections";
 
 type Actor = Pick<CurrentUser, "email" | "name" | "role">;
 const id40 = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
@@ -57,6 +58,7 @@ export async function createBookings(actor: Actor, input: z.infer<typeof createS
   const deadline = new Date(now.getTime() + 16 * 864e5);
   const ids: string[] = [];
   await db().transaction(async (tx) => {
+    if (input.campaignId) await guardRejected(tx, input.campaignId, input.items.map((it) => it.creatorId)); // no booking for someone rejected from this campaign
     for (const it of input.items) {
       const [cr] = await tx.select({ id: creators.id }).from(creators).where(eq(creators.id, it.creatorId)).limit(1);
       if (!cr) fail(422, "unknown_creator");

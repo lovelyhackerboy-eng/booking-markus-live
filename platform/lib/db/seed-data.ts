@@ -68,6 +68,7 @@ const TABLES_IN_ORDER = [
   s.channels,
   s.campaignCandidates,
   s.campaignEntries,
+  s.campaignRejections,
   s.campaignMembers,
   s.campaigns,
   s.bookings,

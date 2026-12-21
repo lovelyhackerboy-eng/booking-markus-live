@@ -103,6 +103,8 @@ const ERR = {
   forbidden: "Vai trò của bạn không làm được thao tác này.", not_found: "Không tìm thấy (có thể bạn không còn theo dõi campaign này).", unauthenticated: "Phiên đăng nhập đã hết, hãy tải lại trang.",
   not_draft: "Chỉ xoá được campaign ở trạng thái Nháp.", has_bookings: "Campaign đã có booking nên không xoá được.", step_has_entries: "Bước bị xoá vẫn còn creator — chọn bước để chuyển họ sang.",
   bad_dates: "Ngày bắt đầu theo dõi phải trước ngày kết thúc.", one_final_step: "Chỉ một bước được đánh dấu là “chốt booking”.", unknown_step: "Bước này không còn trong campaign (đã có người sửa). Đã tải lại.",
+  rejected_creator: "Creator này vừa bị loại khỏi campaign. Đã tải lại dữ liệu; xem lý do ở mục “Đã loại” rồi thêm lại nếu vẫn muốn.", already_rejected: "Creator này đã có người loại trước đó. Giữ lý do đầu tiên.",
+  has_booking: "Creator đang có booking trong campaign này nên chưa loại được.", has_posts: "Creator đã có bài đăng tính vào báo cáo nên chưa loại được. Bỏ bài đó ở bước Theo dõi trước.",
 };
 function send(path, body, after) {
   return api(path, { method: "POST", body })
@@ -163,12 +165,51 @@ const replaceList = (r) => {
 const campaignOp = (listId, body) => send(`/campaigns/${encodeURIComponent(listId)}`, body, replaceList);
 
 export const inShortlist = (id, listId = state.activeListId) => shortlistOf(listId).some((x) => x.id === id);
-export function toggleShortlist(id, force, listId = state.activeListId) {
+
+/* ---------- "Đã loại": creator bị loại khỏi một campaign, kèm lý do (giao diện: views/rejection.js) ---------- */
+export const rejectionOf = (creatorId, listId = state.activeListId) => getList(listId)?.rejected.find((r) => r.id === creatorId) || null;
+// Chặn cuối ở máy người dùng: màn nào thêm mà chưa hỏi lại thì không thêm và nói rõ (server cũng chặn: 409 rejected_creator).
+function refuseRejected(id, listId, confirmed) {
+  if (confirmed || !rejectionOf(id, listId)) return false;
+  toast(`Chưa thêm ${getCreator(id)?.name || "creator"}`, `Đã bị loại khỏi campaign ${getList(listId).name}. Đưa lại ở mục “Đã loại” nếu vẫn muốn.`, "warning");
+  return true;
+}
+const forgetRejection = (l, id) => { l.rejected = l.rejected.filter((r) => r.id !== id); };
+export async function rejectCreator(listId, id, reason) {
+  const l = getList(listId);
+  if (!can("edit") || !l) return null;
+  l.entries = l.entries.filter((e) => e.id !== id);
+  state.shortlists[listId] = shortlistOf(listId).filter((x) => x.id !== id);
+  l.rejected = [{ id, reason, by: me(), at: new Date().toISOString() }, ...l.rejected];
+  emit("shortlist"); emit("lists");
+  const r = await campaignOp(listId, { op: "reject", creatorId: id, reason });
+  if (r) reloadCreatorNotes([id]);
+  return r;
+}
+/** Đưa lại = về bước Ứng viên, dù lúc bị loại đang ở bước nào. */
+export async function unrejectCreator(listId, id) {
+  const l = getList(listId);
+  if (!can("edit") || !l) return null;
+  forgetRejection(l, id);
+  state.shortlists[listId] = [...shortlistOf(listId), { id, rateIdx: 0 }];
+  emit("shortlist"); emit("lists");
+  const r = await campaignOp(listId, { op: "unreject", creatorId: id });
+  if (r) reloadCreatorNotes([id]);
+  return r;
+}
+
+/** confirmed = người dùng đã được báo là creator từng bị loại và vẫn muốn thêm (views/rejection.js: addChecked). */
+export function toggleShortlist(id, force, listId = state.activeListId, confirmed = false) {
   if (!can("edit") || !getList(listId)) return false;
   const cur = shortlistOf(listId);
   const has = cur.some((x) => x.id === id);
   const want = force == null ? !has : force;
-  if (want && !has) { state.shortlists[listId] = [...cur, { id, rateIdx: 0 }]; campaignOp(listId, { op: "addCandidate", creatorId: id, sow: getCreator(id)?.rates[0]?.sowKey || null }); }
+  if (want && !has) {
+    if (refuseRejected(id, listId, confirmed)) return false;
+    forgetRejection(getList(listId), id);
+    state.shortlists[listId] = [...cur, { id, rateIdx: 0 }];
+    campaignOp(listId, { op: "addCandidate", creatorId: id, sow: getCreator(id)?.rates[0]?.sowKey || null, ...(confirmed ? { confirmRejected: true } : {}) });
+  }
   if (!want && has) { state.shortlists[listId] = cur.filter((x) => x.id !== id); campaignOp(listId, { op: "removeCandidate", creatorId: id }); }
   emit("shortlist");
   return want;
@@ -266,12 +307,17 @@ export function createBookings(items, brand, campaign, listId = null) {
 
 /* ---------- Bước "Liên hệ" của campaign ---------- */
 export const listsOf = (creatorId) => visibleLists().filter((l) => l.entries.some((e) => e.id === creatorId));
-export function toggleInList(listId, creatorId, force) {
+export function toggleInList(listId, creatorId, force, confirmed = false) {
   const l = getList(listId);
   if (!can("edit") || !l) return false;
   const has = l.entries.some((e) => e.id === creatorId);
   const want = force == null ? !has : force;
-  if (want && !has) { l.entries.push({ id: creatorId, stage: l.steps[0]?.key || "none", position: 999, addedAt: new Date().toISOString() }); campaignOp(listId, { op: "addEntry", creatorId }); }
+  if (want && !has) {
+    if (refuseRejected(creatorId, listId, confirmed)) return false;
+    forgetRejection(l, creatorId);
+    l.entries.push({ id: creatorId, stage: l.steps[0]?.key || "none", position: 999, addedAt: new Date().toISOString() });
+    campaignOp(listId, { op: "addEntry", creatorId, ...(confirmed ? { confirmRejected: true } : {}) });
+  }
   if (!want && has) { l.entries = l.entries.filter((e) => e.id !== creatorId); campaignOp(listId, { op: "removeEntry", creatorId }); }
   emit("lists");
   return want;

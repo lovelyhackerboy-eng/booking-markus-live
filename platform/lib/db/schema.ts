@@ -235,6 +235,21 @@ export const campaignEntries = mysqlTable(
   (t) => [primaryKey({ columns: [t.campaignId, t.creatorId] })],
 );
 
+/* ---------- Campaign rejections ("Đã loại") ---------- */
+// Creators turned down for this campaign, with the reason. Never at the same time in candidates or entries
+// (lib/campaigns/rejections.ts keeps that true). The reason is internal: sent only to roles with `edit`.
+export const campaignRejections = mysqlTable(
+  "campaign_rejections",
+  {
+    campaignId: varchar("campaign_id", { length: 40 }).notNull(),
+    creatorId: varchar("creator_id", { length: 40 }).notNull(),
+    reason: varchar("reason", { length: 300 }).notNull(),
+    rejectedBy: varchar("rejected_by", { length: 190 }).notNull(),
+    rejectedAt: ts("rejected_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.campaignId, t.creatorId] })],
+);
+
 /* ---------- Bookings ---------- */
 
 export const bookings = mysqlTable(

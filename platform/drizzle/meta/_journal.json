@@ -64,6 +64,13 @@
       "when": 1795578480356,
       "tag": "0008_user_access",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1797888059353,
+      "tag": "0009_campaign_rejections",
+      "breakpoints": true
     }
   ]
 }

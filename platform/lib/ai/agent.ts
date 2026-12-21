@@ -32,6 +32,7 @@ Công cụ:
 - get_campaign: xem campaign đang mở. save_brief: lưu brief khi người dùng nêu rõ yêu cầu (để lần sau và đồng đội dùng lại).
 - propose_candidates: đưa gợi ý cho người dùng tự bấm thêm vào Ứng viên.
 Quy tắc:
+- Người đã bị loại khỏi campaign (rejected) thì không đề xuất lại. Người dùng hỏi đích danh thì nói rõ người đó đã bị loại.
 - Chỉ dùng creator có trong kết quả công cụ. Không bịa tên, số liệu, giá.
 - Bạn KHÔNG tạo, sửa, xoá campaign và KHÔNG tự thêm ứng viên. Chưa mở campaign thì nhắc người dùng tạo/mở campaign ở màn Campaign.
 - ${allowPrice ? "Có thể cân ngân sách bằng giá tham khảo trên Sheet." : "Người dùng KHÔNG được xem giá: không nhắc tới giá, không khai ngân sách."}
@@ -115,7 +116,8 @@ export async function runAgent(actor: Actor, input: { campaignId?: string | null
   let brief = thread.brief;
   const newMsg = input.messages[input.messages.length - 1];
   const history = current ? [...thread.messages, { role: "user" as const, content: newMsg.content }] : input.messages;
-  const excludeIds = current ? [...current.candidates.map((x) => x.creatorId), ...current.entries.map((x) => x.creatorId)] : [];
+  const rejectedIds = new Set((current?.rejected ?? []).map((x) => x.creatorId)); // ids only: the reasons are internal notes, never sent to the model
+  const excludeIds = current ? [...current.candidates.map((x) => x.creatorId), ...current.entries.map((x) => x.creatorId), ...rejectedIds] : [];
 
   const context = `Người dùng: ${actor.name} (vai trò ${actor.role}). ${
     current
@@ -157,7 +159,7 @@ export async function runAgent(actor: Actor, input: { campaignId?: string | null
         case "search_creators": {
           const k = args as Criteria;
           const hits = creators.filter((c) => matches(c, k)).sort((a, b) => (b.heroFollowers ?? 0) - (a.heroFollowers ?? 0));
-          result = { total: hits.length, creators: hits.slice(0, 10).map((c) => slim(c, allowPrice)) };
+          result = { total: hits.length, creators: hits.slice(0, 10).map((c) => ({ ...slim(c, allowPrice), ...(rejectedIds.has(c.id) ? { rejected: true } : {}) })) };
           break;
         }
         case "get_campaign":
@@ -166,6 +168,7 @@ export async function runAgent(actor: Actor, input: { campaignId?: string | null
                 name: current.name, brand: current.brand, kpiViews: current.kpiViews, brief,
                 candidates: current.candidates.map((x) => byId.get(x.creatorId)?.name ?? "?"),
                 contacting: current.entries.map((x) => `${byId.get(x.creatorId)?.name ?? "?"}: ${current.steps.find((st) => st.key === x.stage)?.label ?? x.stage}`),
+                rejected: [...rejectedIds].map((x) => byId.get(x)?.name ?? "?"),
               }
             : { error: "Chưa mở campaign." };
           break;
@@ -181,13 +184,18 @@ export async function runAgent(actor: Actor, input: { campaignId?: string | null
         case "propose_candidates": {
           const items = Array.isArray(args.items) ? (args.items as { id?: unknown; reason?: unknown }[]) : [];
           let n = 0;
+          const skipped: string[] = [];
           for (const it of items.slice(0, 20)) {
             const c = byId.get(String(it.id ?? ""));
             if (!c || proposals.some((p) => p.id === c.id)) continue;
+            if (rejectedIds.has(c.id)) {
+              skipped.push(c.name);
+              continue;
+            }
             proposals.push({ id: c.id, name: c.name, reason: String(it.reason ?? "").slice(0, 300) });
             n++;
           }
-          result = { shownToUser: n };
+          result = { shownToUser: n, ...(skipped.length ? { skippedRejected: skipped } : {}) };
           break;
         }
         default:

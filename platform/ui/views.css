@@ -439,6 +439,24 @@ a.chan-item:hover .num { text-decoration: underline; }
 .kb-placeholder { height: 56px; border-radius: var(--r-md, 12px); border: 2px dashed color-mix(in srgb, var(--pill) 60%, transparent); background: color-mix(in srgb, var(--pill) 8%, transparent); }
 @media (max-width: 640px) { .kanban { grid-auto-columns: 82%; align-items: start; } }
 
+/* ---------- views/rejection.js: "Đã loại" ---------- */
+.kb-reject { margin-right: calc(-1 * var(--sp-2)); min-height: 36px; }
+.rejected-box > summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); min-height: 44px; padding: var(--sp-3) var(--sp-5); cursor: pointer; list-style: none; border-radius: inherit; }
+.rejected-box > summary::-webkit-details-marker { display: none; }
+.rejected-box > summary::before { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--text-faint); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--dur); }
+.rejected-box[open] > summary::before { transform: rotate(45deg); }
+.rejected-list { list-style: none; margin: 0; padding: 0 var(--sp-5) var(--sp-3); }
+.rejected-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) 0; border-top: 1px solid var(--border); }
+.rejected-list .btn { min-height: 36px; }
+.rejected-who, .rejected-why { min-width: 0; }
+.rejected-why strong { display: block; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.rejected-slot:empty { display: none; }
+.rj-chips .chip { min-height: 36px; }
+.rj-text { min-height: 64px; }
+.rj-effects { font-size: var(--fs-sm); color: var(--text-soft); }
+.rj-need { color: var(--danger-ink); }
+@media (max-width: 760px) { .rejected-list li { grid-template-columns: minmax(0, 1fr) auto; } .rejected-who { grid-column: 1 / -1; } }
+
 .settings-form fieldset { margin: 0; }
 .settings-form legend { padding: 0 6px; }
 .step-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

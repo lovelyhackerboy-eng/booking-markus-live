@@ -1,7 +1,7 @@
 // views/assistant.js — Trợ lý AI lên campaign (DeepSeek qua /v2/api/ai/agent).
 // AI chỉ ĐỀ XUẤT: danh sách gợi ý có ô chọn, người dùng bấm "Thêm vào Ứng viên" thì mới ghi (qua API campaign thường).
 import { $, esc, icon, openOverlay, toast, fmtNum } from "../core/ui.js";
-import { can, getCreator, toggleShortlist, inShortlist, getList } from "../core/store.js";
+import { can, getCreator, toggleShortlist, inShortlist, getList, rejectionOf } from "../core/store.js";
 import { api } from "../data/live.js";
 import { PLATFORMS } from "../data/catalog.js";
 
@@ -32,9 +32,9 @@ const fmt = (t) => esc(t || "").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
 function proposalsHtml(m, i, listId) {
   if (!m.proposals || !m.proposals.length) return "";
   return `<div class="ai-props" data-msg="${i}">
-    ${m.proposals.map((p) => { const c = getCreator(p.id); const had = listId && inShortlist(p.id, listId); const h = c && c.channels[c.hero];
-      return `<label class="ai-prop"><input type="checkbox" value="${esc(p.id)}" ${had ? "disabled" : "checked"} />
-        <span><a href="#/creator/${esc(p.id)}">${esc(p.name)}</a>${c ? ` <span class="faint">· ${esc(c.tier)} · ${esc(PLATFORMS[c.hero] ? PLATFORMS[c.hero].label : c.hero)} ${h && h.followers.value ? fmtNum(h.followers.value) : ""}</span>` : ""}${had ? ` <span class="badge">Đã là ứng viên</span>` : ""}
+    ${m.proposals.map((p) => { const c = getCreator(p.id); const had = listId && inShortlist(p.id, listId); const rej = listId && rejectionOf(p.id, listId); const h = c && c.channels[c.hero];
+      return `<label class="ai-prop"><input type="checkbox" value="${esc(p.id)}" ${had || rej ? "disabled" : "checked"} />
+        <span><a href="#/creator/${esc(p.id)}">${esc(p.name)}</a>${c ? ` <span class="faint">· ${esc(c.tier)} · ${esc(PLATFORMS[c.hero] ? PLATFORMS[c.hero].label : c.hero)} ${h && h.followers.value ? fmtNum(h.followers.value) : ""}</span>` : ""}${had ? ` <span class="badge">Đã là ứng viên</span>` : rej ? ` <span class="badge badge-danger" title="Lý do: ${esc(rej.reason)}">Đã loại ở campaign này</span>` : ""}
         <span class="dt-sub">${esc(p.reason)}</span></span></label>`; }).join("")}
     ${listId ? `<button class="btn btn-primary btn-sm" type="button" data-add="${i}">${icon("plus", 14)} Thêm mục đã chọn vào Ứng viên</button>` : `<p class="faint">Mở một campaign để thêm các gợi ý này vào Ứng viên.</p>`}
   </div>`;

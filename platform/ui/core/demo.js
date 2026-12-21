@@ -50,11 +50,12 @@ export function makeDemo() {
     autoTrack: !!extra.trackFrom, trackFrom: extra.trackFrom || null, trackTo: extra.trackTo || null, doneAt: extra.doneAt || null,
     candidates: cand.map((c) => ({ creatorId: c, sow: "video" })),
     entries: ent.map(([c, stage], i) => ({ creatorId: c, stage, position: i, addedAt: day(rnd(2, 12)) })),
+    rejected: (extra.rejected || []).map(([c, reason]) => ({ creatorId: c, reason, by: "Bạn", at: day(rnd(1, 5)) })),
     createdAt: day(20),
   });
   const campaigns = [
     camp("demo-run", "Demo · Sữa chua Tết 2027", "Brand A", "running", ids.slice(0, 4), [[ids[4], "none"], [ids[5], "none"], [ids[6], "zalo"], [ids[7], "manager"], [ids[8], "quoted"], [ids[9], "closed"], [ids[10], "closed"]],
-      { description: "Ví dụ: 6–8 creator mẹ & bé, video 60s, đăng trong tháng 12.", startDate: ymd(10), endDate: ymd(-20), trackFrom: ymd(7), trackTo: ymd(-14) }),
+      { description: "Ví dụ: 6–8 creator mẹ & bé, video 60s, đăng trong tháng 12.", startDate: ymd(10), endDate: ymd(-20), trackFrom: ymd(7), trackTo: ymd(-14), rejected: [[ids[20], "Giá cao"], [ids[21], "Khách không chọn"]] }),
     camp("demo-draft", "Demo · Ra mắt son mới (nháp)", "Brand B", "draft", ids.slice(11, 16), []),
     camp("demo-done", "Demo · Back to school (đã xong)", "Brand C", "done", [], [[ids[16], "closed"], [ids[17], "closed"], [ids[18], "closed"], [ids[19], "quoted"]],
       { startDate: ymd(60), endDate: ymd(30), trackFrom: ymd(55), trackTo: ymd(30), doneAt: day(28), kpiViews: 1_500_000 }),

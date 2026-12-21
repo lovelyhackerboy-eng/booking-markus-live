@@ -10,13 +10,14 @@
 //   • Quan hệ (thuộc hồ sơ creator, dùng chung): Preferred / Đã hợp tác / Network / Watchlist / Do-Not-Recommend
 
 import { $, esc, icon, delegate, openOverlay, openMenu, toast, relTime, count, fmtNum } from "../core/ui.js";
-import { state, can, me, getCreator, inShortlist, toggleShortlist, shortlistOf, toggleInList, createList, setListStage, moveEntry, setLabels, allLabels, docsOf, setPref, activeList, visibleLists, campaignHash } from "../core/store.js";
+import { state, can, me, getCreator, inShortlist, toggleShortlist, shortlistOf, toggleInList, createList, setListStage, moveEntry, setLabels, allLabels, docsOf, setPref, activeList, visibleLists, campaignHash, rejectionOf } from "../core/store.js";
 import { competitorsOf } from "../data/catalog.js";
 import { stepLabel } from "../data/live.js";
 import { rateFor, VIA, BRAND_NAMES } from "../core/filters.js";
 import { creatorCell, plat, relBadge, money, contact, redacted, benchRate, emptyState, channelIcon } from "../core/parts.js";
 import { post, postZaloDraft } from "../ai/copilot.js";
 import { refresh } from "../core/router.js";
+import { rejectBtn, addChecked } from "./rejection.js";
 
 let root = null, q = "", stageFilter = "", lastList = "";
 const selected = new Set();
@@ -66,7 +67,7 @@ function kbCard(list, c, e) {
   return `<article class="kb-card" data-card="${c.id}" ${can("edit") ? 'draggable="true" tabindex="0"' : ""} aria-label="${esc(c.name)} — ${esc(stepLabel(list, e.stage))}">
     <div class="kb-card-top">${creatorCell(c, `${c.tier} · ${c.region || c.type}`)}</div>
     <div class="kb-card-meta">${plat(c.hero, 16)} <span class="cell-clip">${esc(c.handle)}</span><span class="spacer"></span>${r ? money(r.amount) : `<span class="faint">Chưa có giá</span>`}</div>
-    <div class="kb-card-foot">${can("edit") ? stagePill(c, e) : ""}<span class="faint">${relTime(e.addedAt)}</span></div>
+    <div class="kb-card-foot">${can("edit") ? stagePill(c, e) : ""}<span class="faint">${relTime(e.addedAt)}</span>${rejectBtn(c, "kb-reject")}</div>
   </article>`;
 }
 function wireKanban(list) {
@@ -177,7 +178,7 @@ export function render(el) {
         <td class="t-check"><label class="check"><input type="checkbox" data-pick="${c.id}" ${selected.has(c.id) ? "checked" : ""} aria-label="Chọn ${esc(c.name)}" /></label></td>
         <td class="t-main">${creatorCell(c, `${c.tier} · ${c.type} · ${c.region}`)}</td>
         ${cols.map((col) => `<td data-label="${col.label}" class="${col.right ? "t-right" : ""}">${col.cell(c, e)}</td>`).join("")}
-        <td class="t-full">${can("edit") ? `<button class="btn btn-ghost btn-icon btn-sm" type="button" data-remove="${c.id}" aria-label="Bỏ ${esc(c.name)} khỏi campaign">${icon("xmark", 14)}</button>` : ""}</td>
+        <td class="t-full">${can("edit") ? `<span class="row" style="gap:4px;flex-wrap:nowrap">${rejectBtn(c)}<button class="btn btn-ghost btn-icon btn-sm" type="button" data-remove="${c.id}" aria-label="Bỏ ${esc(c.name)} khỏi campaign" title="Bỏ (thêm nhầm): không ghi vào “Đã loại”">${icon("xmark", 14)}</button></span>` : ""}</td>
       </tr></tbody>`).join("")}
       <tfoot><tr><td></td><td><strong>Tổng ${shown.length} creator</strong></td>${cols.map((col) => `<td class="${col.right ? "t-right" : ""}">${col.id === "rate" ? `<strong>${money(total)}</strong>` : ""}</td>`).join("")}<td></td></tr></tfoot>
     </table></div>`
@@ -251,12 +252,16 @@ export function openSaveMenu(anchor, creatorId) {
   const vis = visibleLists();
   const projects = [...vis].sort((a, b) => (a.id === state.activeListId ? -1 : b.id === state.activeListId ? 1 : 0));
   if (!can("edit")) return openMenu(anchor, () => [{ title: "Vai trò Viewer chỉ xem campaign, không thêm creator" }]);
+  // Campaign đã loại creator này: ghi rõ ngay trên mục, bấm thì đóng menu rồi mới hỏi lại (hộp hỏi cần giữ focus).
+  const item = (l, step, base, checked, toggle) => (rejectionOf(creatorId, l.id)
+    ? { label: `${base} · đã loại`, checked: false, run: () => setTimeout(() => addChecked(l.id, creatorId, step), 0) }
+    : { label: base, checked, keepOpen: true, run: toggle });
   openMenu(anchor, () => [
     ...(projects.length ? [
       { title: "Thêm vào Ứng viên của campaign" },
-      ...projects.map((l) => ({ label: `${l.name}${l.id === state.activeListId ? " · đang làm" : ""} (${shortlistOf(l.id).length})`, checked: inShortlist(creatorId, l.id), keepOpen: true, run: () => { warn(l.id); toggleShortlist(creatorId, null, l.id); } })),
+      ...projects.map((l) => item(l, "candidate", `${l.name}${l.id === state.activeListId ? " · đang làm" : ""} (${shortlistOf(l.id).length})`, inShortlist(creatorId, l.id), () => { warn(l.id); toggleShortlist(creatorId, null, l.id); })),
       { title: "Đưa thẳng vào Liên hệ (creator quen, không cần duyệt)" },
-      ...projects.map((l) => ({ label: `${l.name} (${l.entries.length})`, checked: l.entries.some((e) => e.id === creatorId), keepOpen: true, run: () => toggleInList(l.id, creatorId) })),
+      ...projects.map((l) => item(l, "entry", `${l.name} (${l.entries.length})`, l.entries.some((e) => e.id === creatorId), () => toggleInList(l.id, creatorId))),
       { sep: true },
     ] : [{ title: "Bạn chưa theo dõi campaign nào" }]),
     { label: "＋ Campaign mới…", run: () => openNewList(creatorId) },

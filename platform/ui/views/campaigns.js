@@ -17,6 +17,7 @@ import * as shortlist from "./shortlist.js";
 import * as lists from "./lists.js";
 import * as tracking from "./tracking.js";
 import * as reports from "./reports.js";
+import { rejectedSection, wireRejections } from "./rejection.js";
 
 let root = null, scope = "all", ownerF = "", statusF = ""; // bộ lọc màn tổng
 
@@ -121,6 +122,7 @@ function renderDetail(el, p) {
         : tab === "bao-cao" ? "KPI so với view đã giao, phễu liên hệ và hiệu quả từng creator. Xuất CSV hoặc in PDF để gửi khách." : `Kéo thẻ creator qua các bước tới “${esc(l.steps.find((x) => x.final)?.label || "Đã chốt")}”; mỗi lần đổi đều ghi vào CRM của creator.${canManageList(l) ? ` <button class="link-btn" type="button" data-act="settings" data-focus="steps">Sửa các bước</button>` : ""}`}</span>
     </div>
     <div class="camp-body" id="camp-body"></div>
+    ${tab === "ung-vien" || tab === "lien-he" ? rejectedSection(l) : ""}
   </div>`;
   const body = $("#camp-body", el);
   if (tab === "ung-vien") shortlist.render(body, { view: p.view, export: p.export });
@@ -133,6 +135,7 @@ function renderDetail(el, p) {
   delegate(el, "click", "[data-act=members]", () => openMembers(l));
   delegate(el, "click", "[data-act=assistant]", () => openAssistant(l));
   delegate(el, "click", "[data-act=settings]", (e, b) => openCampaignSettings(l.id, b.dataset.focus || ""));
+  wireRejections(el, l);
   delegate(el, "click", "[data-life]", (e, b) => lifeAction(l, b.dataset.life));
 }
 

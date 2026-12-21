@@ -10,6 +10,7 @@ import { heroCh, BRAND_NAMES } from "../core/filters.js";
 import { compareVerdict } from "../ai/mock-ai.js";
 import { post } from "../ai/copilot.js";
 import { refresh } from "../core/router.js";
+import { rejectBtn } from "./rejection.js";
 import { avatar, plat, tierBadge, relBadge, repBadge, stars, money, trend, creatorCell, brandChips, pageHead, emptyState, emptyArt, perfOf } from "../core/parts.js";
 
 let root = null, clientBrand = "";
@@ -88,7 +89,7 @@ function listHtml(list) {
     <div class="kpi"><div class="kpi-label">Tổng reach (hero platform)</div><div class="kpi-value">${fmtNum(t.reach)}</div><div class="kpi-sub">${t.n} creator</div></div>
   </div>
   <div class="dt-wrap"><table class="dt">
-    <thead><tr><th>Creator</th><th>Tier</th><th>Hero platform</th><th>SOW đề xuất</th><th class="t-right">Performance (view TB)</th><th class="t-right">Đơn giá</th><th>Quan hệ</th><th><span class="sr-only">Chốt · Bỏ</span></th></tr></thead>
+    <thead><tr><th>Creator</th><th>Tier</th><th>Hero platform</th><th>SOW đề xuất</th><th class="t-right">Performance (view TB)</th><th class="t-right">Đơn giá</th><th>Quan hệ</th><th><span class="sr-only">Duyệt · Loại · Bỏ</span></th></tr></thead>
     ${list.map((x) => `<tbody class="${x.c.rel.status === "dnr" ? "is-flagged" : ""}"><tr>
       <td class="t-main">${creatorCell(x.c)}<span class="dt-sub">${repBadge(x.c)}</span></td>
       <td data-label="Tier">${tierBadge(x.c.tier)}</td>
@@ -97,7 +98,7 @@ function listHtml(list) {
       <td data-label="Performance (view TB)" class="t-right"><strong class="num">${fmtNum(x.views)}</strong><span class="dt-sub">${x.perf.n ? `Branded qua Markus: ${fmtNum(x.perf.brandedViews)} · ${x.perf.n} bài` : `${PLATFORMS[chOf(x) === heroCh(x.c) ? x.c.hero : x.rate.platform].label} · chưa book qua Markus`}</span></td>
       <td data-label="Đơn giá" class="t-right"><strong>${x.rate ? money(x.rate.amount, true) : "—"}</strong></td>
       <td data-label="Quan hệ">${relBadge(x.c.rel.status)}<span class="dt-sub">${stars(x.c.rel.score)}</span></td>
-      <td class="t-full"><span class="row" style="gap:4px;flex-wrap:nowrap">${can("edit") ? `<button class="btn btn-sm" type="button" data-commit="${x.c.id}" title="Duyệt ${esc(x.c.name)}: chuyển sang bước Liên hệ của ${esc(proj.name)}">${icon("check", 14)} Duyệt</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-rm="${x.c.id}" aria-label="Bỏ ${esc(x.c.name)} khỏi ứng viên">${icon("xmark", 16)}</button>` : ""}</span></td>
+      <td class="t-full"><span class="row" style="gap:4px;flex-wrap:nowrap">${can("edit") ? `<button class="btn btn-sm" type="button" data-commit="${x.c.id}" title="Duyệt ${esc(x.c.name)}: chuyển sang bước Liên hệ của ${esc(proj.name)}">${icon("check", 14)} Duyệt</button>${rejectBtn(x.c)}<button class="btn btn-ghost btn-icon btn-sm" type="button" data-rm="${x.c.id}" aria-label="Bỏ ${esc(x.c.name)} khỏi ứng viên" title="Bỏ (thêm nhầm): không ghi vào “Đã loại”">${icon("xmark", 16)}</button>` : ""}</span></td>
     </tr></tbody>`).join("")}
     <tfoot><tr><td colspan="4"><strong>Tổng ${t.n} creator</strong></td><td class="t-right"><strong class="num">${fmtNum(t.views)}</strong></td><td class="t-right"><strong>${money(t.cost, true)}</strong></td><td colspan="2"></td></tr></tfoot>
   </table></div>
@@ -134,7 +135,7 @@ function compareHtml(list) {
     <div class="cmp-wrap card" tabindex="0" role="region" aria-label="Bảng so sánh, cuộn ngang nếu nhiều creator">
       <table class="cmp" style="--cols:${list.length}">
         <thead><tr><th scope="col"><span class="sr-only">Tiêu chí</span></th>${list.map((x) => `<th scope="col"><div class="cmp-head">${avatar(x.c)}<a href="#/creator/${x.c.id}">${esc(x.c.name)}</a><span class="dt-sub">${esc(x.c.type)} · ${esc(x.c.region)}</span>
-          ${can("edit") ? `<button class="btn btn-ghost btn-sm" type="button" data-rm="${x.c.id}">Bỏ</button>` : ""}</div></th>`).join("")}</tr></thead>
+          ${can("edit") ? `<span class="row" style="gap:4px">${rejectBtn(x.c)}<button class="btn btn-ghost btn-sm" type="button" data-rm="${x.c.id}" title="Bỏ (thêm nhầm): không ghi vào “Đã loại”">Bỏ</button></span>` : ""}</div></th>`).join("")}</tr></thead>
         <tbody>${rowsShown.map(([label, num, html, dir]) => { const vals = list.map(num); const b = dir ? best(vals, dir) : null; return `<tr><th scope="row">${esc(label)}</th>${list.map((x, i) => `<td class="${b != null && vals[i] === b ? "is-best" : ""}">${html(x)}</td>`).join("")}</tr>`; }).join("")}</tbody>
       </table>
     </div>

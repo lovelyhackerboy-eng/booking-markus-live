@@ -13,7 +13,7 @@
 import { redacted } from "../core/parts.js";
 import { api } from "../data/live.js";
 import { $, $$, esc, icon, delegate, openOverlay, toast, fmtNum, fmtPct, relTime } from "../core/ui.js";
-import { state, can, filterCtx, setFilters, setPref, getCreator, inShortlist, toggleShortlist, pendingOf, activeList, campaignHash, FEATURES } from "../core/store.js";
+import { state, can, filterCtx, setFilters, setPref, getCreator, inShortlist, toggleShortlist, pendingOf, activeList, campaignHash, rejectionOf, FEATURES } from "../core/store.js";
 import { LAYERS, FILTER_DEFS, emptyFilters, chipsOf, removeChip, activeCount, rateFor, SOW_KINDS, metricCh, metricPlatform, focusPlatform, totalFollowers, platRange } from "../core/filters.js";
 import { competitorsOf, PLATFORMS, COMPANIES, tierRank } from "../data/catalog.js";
 import { parseQuery, recommend } from "../ai/mock-ai.js";
@@ -23,6 +23,7 @@ import { platformIcon } from "../core/platform-icons.js";
 import { setQuery } from "../core/router.js";
 import { openLookalike } from "./lookalike.js";
 import { openSaveMenu, saveLabel } from "./lists.js";
+import { rejectedBadge, addChecked } from "./rejection.js";
 
 const EXAMPLES = [
   "Mẹ & bé ở Hà Nội, tier Micro hoặc Mid-tier",
@@ -150,6 +151,7 @@ export function render(el, params = {}) {
   delegate(root, "click", "[data-mode]", (e, b) => { setPref("viewMode", b.dataset.mode); $$("[data-mode]", root).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); drawResults(); });
   delegate(root, "change", "[data-shortlist]", (e, cb) => {
     const c = getCreator(cb.dataset.shortlist);
+    if (cb.checked && rejectionOf(c.id)) { cb.checked = false; return addChecked(state.activeListId, c.id); }
     if (cb.checked && c.rel.status === "dnr") toast("Lưu ý: Do-Not-Recommend", `${c.name} đang bị đánh dấu không đề xuất.`, "danger");
     toggleShortlist(c.id, cb.checked);
   });
@@ -182,6 +184,7 @@ export function onShortlist() {
   if (!root || !document.contains(root)) return;
   $$("[data-shortlist]", root).forEach((cb) => { cb.checked = inShortlist(cb.dataset.shortlist); cb.closest("tbody").classList.toggle("is-selected", cb.checked); });
   $$("[data-card]", root).forEach((el) => el.classList.toggle("is-selected", inShortlist(el.dataset.card)));
+  $$("[data-rejected]", root).forEach((el) => { el.innerHTML = rejectedBadge(el.dataset.rejected); });
   drawDock();
 }
 
@@ -293,13 +296,16 @@ function srcNote(c) {
     : `<p class="res-src is-fallback">Chưa có kênh ${PLATFORMS[fp].label} · đang hiện số kênh chính (${PLATFORMS[c.hero].label})</p>`;
 }
 
+// Chỗ cho nhãn "Đã loại ở campaign này": onShortlist() vẽ lại khi loại / đưa lại hoặc đổi campaign đang làm.
+const rejectedSlot = (c) => `<span class="rejected-slot" data-rejected="${c.id}">${rejectedBadge(c.id)}</span>`;
+
 /** Kiểu "Thẻ": hàng rộng có hàng Kênh đa nền tảng, chỉ số chính, avatar brand, dải nội dung gần đây và 3 hành động ngay trên từng kết quả. */
 function cardHtml(r, active) {
   const c = r.c, mp = metricPlatform(c, state.filters), h = c.channels[mp], rate = rateFor(c), pend = pendingOf(c.id);
   return `<article class="res card lift t-${c.tier.toLowerCase()} ${inShortlist(c.id) ? "is-selected" : ""} ${c.rel.status === "dnr" ? "is-flagged" : ""}" data-card="${c.id}">
     <div class="res-top">
       <div class="res-id">${avatar(c)}<div>
-        <div class="res-name"><a href="#/creator/${c.id}">${esc(c.name)}</a>${c.alias ? `<span class="faint">· ${esc(c.alias)}</span>` : ""}${tierBadge(c.tier)}${relBadge(c.rel.status)}${repBadge(c)}</div>
+        <div class="res-name"><a href="#/creator/${c.id}">${esc(c.name)}</a>${c.alias ? `<span class="faint">· ${esc(c.alias)}</span>` : ""}${tierBadge(c.tier)}${relBadge(c.rel.status)}${repBadge(c)}${rejectedSlot(c)}</div>
         <span class="dt-sub">${[c.handle, c.type, c.region, c.categories[0], c.rel.owner ? "phụ trách " + c.rel.owner : ""].filter(Boolean).map(esc).join(" · ")}</span></div></div>
       <div class="res-actions">
         ${active ? `<span class="${r.fail.length ? "ring-mid" : ""}">${ring(r.score, { label: "Độ phù hợp (70% khớp tiêu chí + 30% chất lượng hợp tác)" })}</span>` : ""}
@@ -328,7 +334,7 @@ function rowHtml(r, active, cols) {
   return `<tbody class="${picked ? "is-selected" : ""} ${c.rel.status === "dnr" ? "is-flagged" : ""}">
     <tr>
       <td class="t-check"><label class="check" title="${activeList() ? `Thêm vào Ứng viên của campaign “${esc(activeList().name)}”` : "Chưa có campaign đang làm"}"><input type="checkbox" data-shortlist="${c.id}" ${picked ? "checked" : ""} ${activeList() && can("edit") ? "" : "disabled"} aria-label="Thêm ${esc(c.name)} vào Ứng viên ${activeList() ? "của campaign " + esc(activeList().name) : ""}" /></label></td>
-      <td class="t-main">${creatorCell(c)}<span class="row-acts">${repBadge(c)}<button class="btn btn-sm btn-primary" type="button" data-save="${c.id}" data-compact aria-haspopup="menu" title="Lưu vào campaign">${saveLabel(c.id, true)}</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-lookalike="${c.id}" aria-label="Tìm creator tương tự ${esc(c.name)}" title="Tìm tương tự">${icon("similar", 16)}</button></span></td>
+      <td class="t-main">${creatorCell(c)}<span class="row-acts">${rejectedSlot(c)}${repBadge(c)}<button class="btn btn-sm btn-primary" type="button" data-save="${c.id}" data-compact aria-haspopup="menu" title="Lưu vào campaign">${saveLabel(c.id, true)}</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-lookalike="${c.id}" aria-label="Tìm creator tương tự ${esc(c.name)}" title="Tìm tương tự">${icon("similar", 16)}</button></span></td>
       <td data-label="Overall tier">${tierBadge(c.tier)}</td>
       <td data-label="Kênh" class="t-ch">${channelCells(c)}<span class="dt-sub"><span data-f="metrics">ER ${PLATFORMS[mp].label} ${fmtPct(h.er.value)} · View TB ${fmtNum(h.avgViews.value)} · </span>tổng ~${fmtNum(totalFollowers(c))} · ${relTime(c.lastSynced)}${pend ? " · chờ duyệt" : ""}</span></td>
       <td data-label="Giá tham chiếu" class="t-right">${benchRate(c)}</td>
