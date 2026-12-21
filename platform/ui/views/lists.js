@@ -18,6 +18,7 @@ import { creatorCell, plat, relBadge, money, contact, redacted, benchRate, empty
 import { post, postZaloDraft } from "../ai/copilot.js";
 import { refresh } from "../core/router.js";
 import { rejectBtn, addChecked } from "./rejection.js";
+import { commentBtn } from "./comments.js";
 
 let root = null, q = "", stageFilter = "", lastList = "";
 const selected = new Set();
@@ -38,7 +39,7 @@ const COLS = [
   { id: "contact", label: "Liên hệ", cell: (c) => `<span class="row" style="gap:6px">${channelIcon(c.rel.channel)} <span class="cell-clip">${contact(c.rel.channel === "Email" ? c.rel.contact.email : c.rel.contact.phone)}</span></span><span class="dt-sub">${esc(VIA[c.rel.via])}${c.rel.via !== "direct" && can("contact") ? " · " + esc(c.rel.manager || c.rel.mcn || "") : ""}</span>` },
   { id: "rate", label: "Giá tham chiếu", right: true, cell: (c) => benchRate(c) },
   { id: "docs", label: "Tài liệu", cell: (c) => { const d = docsOf(c); return !d.length ? `<span class="faint">—</span>` : !can("price") ? redacted(`${d.length} tài liệu`) : `<span class="row" style="gap:4px"><button class="badge badge-outline doc" type="button" data-doc="${esc(d[0].name)}" title="${esc(d[0].name)}">${icon("doc", 14)} <span class="doc-name">${esc(d[0].name)}</span></button>${d.length > 1 ? `<span class="faint" title="${esc(d.slice(1).map((x) => x.name).join(", "))}">+${d.length - 1}</span>` : ""}</span>`; } },
-  { id: "chat", label: "Trao đổi", cell: (c) => `<button class="btn btn-sm btn-ai" type="button" data-zalo="${c.id}">${icon("message", 14)} Soạn tin Zalo</button>${c.notes[0] ? `<span class="dt-sub">Ghi chú ${relTime(c.notes[0].at)}</span>` : ""}` },
+  { id: "chat", label: "Tin Zalo", cell: (c) => `<button class="btn btn-sm btn-ai" type="button" data-zalo="${c.id}">${icon("message", 14)} Soạn tin Zalo</button>${c.notes[0] ? `<span class="dt-sub">Ghi chú ${relTime(c.notes[0].at)}</span>` : ""}` },
   { id: "owner", label: "Phụ trách", cell: (c) => esc(c.rel.owner) },
   { id: "updated", label: "Thêm vào", cell: (c, e) => relTime(e.addedAt) },
 ];
@@ -67,7 +68,7 @@ function kbCard(list, c, e) {
   return `<article class="kb-card" data-card="${c.id}" ${can("edit") ? 'draggable="true" tabindex="0"' : ""} aria-label="${esc(c.name)} — ${esc(stepLabel(list, e.stage))}">
     <div class="kb-card-top">${creatorCell(c, `${c.tier} · ${c.region || c.type}`)}</div>
     <div class="kb-card-meta">${plat(c.hero, 16)} <span class="cell-clip">${esc(c.handle)}</span><span class="spacer"></span>${r ? money(r.amount) : `<span class="faint">Chưa có giá</span>`}</div>
-    <div class="kb-card-foot">${can("edit") ? stagePill(c, e) : ""}<span class="faint">${relTime(e.addedAt)}</span>${rejectBtn(c, "kb-reject")}</div>
+    <div class="kb-card-foot">${can("edit") ? stagePill(c, e) : ""}<span class="faint">${relTime(e.addedAt)}</span><span class="kb-acts">${commentBtn(c, list.id)}${rejectBtn(c)}</span></div>
   </article>`;
 }
 function wireKanban(list) {
@@ -176,7 +177,7 @@ export function render(el) {
       <thead><tr><th class="t-check"><input type="checkbox" id="check-all" aria-label="Chọn tất cả" ${shown.every((x) => selected.has(x.c.id)) ? "checked" : ""} /></th><th>Creator (${shown.length})</th>${cols.map((col) => `<th class="${col.right ? "t-right" : ""}">${col.label}</th>`).join("")}<th><span class="sr-only">Thao tác</span></th></tr></thead>
       ${shown.slice().sort((a, b) => list.steps.findIndex((s) => s.key === a.e.stage) - list.steps.findIndex((s) => s.key === b.e.stage) || byPos(a, b)).map(({ c, e }) => `<tbody class="${selected.has(c.id) ? "is-selected" : ""} ${c.rel.status === "dnr" ? "is-flagged" : ""}"><tr>
         <td class="t-check"><label class="check"><input type="checkbox" data-pick="${c.id}" ${selected.has(c.id) ? "checked" : ""} aria-label="Chọn ${esc(c.name)}" /></label></td>
-        <td class="t-main">${creatorCell(c, `${c.tier} · ${c.type} · ${c.region}`)}</td>
+        <td class="t-main">${creatorCell(c, `${c.tier} · ${c.type} · ${c.region}`)}<span class="row-acts">${commentBtn(c, list.id)}</span></td>
         ${cols.map((col) => `<td data-label="${col.label}" class="${col.right ? "t-right" : ""}">${col.cell(c, e)}</td>`).join("")}
         <td class="t-full">${can("edit") ? `<span class="row" style="gap:4px;flex-wrap:nowrap">${rejectBtn(c)}<button class="btn btn-ghost btn-icon btn-sm" type="button" data-remove="${c.id}" aria-label="Bỏ ${esc(c.name)} khỏi campaign" title="Bỏ (thêm nhầm): không ghi vào “Đã loại”">${icon("xmark", 14)}</button></span>` : ""}</td>
       </tr></tbody>`).join("")}

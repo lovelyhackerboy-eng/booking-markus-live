@@ -6,6 +6,7 @@ import { $, $$, esc, icon, delegate, openOverlay, toast, relTime } from "../core
 import { state, can, getCreator, getList, rejectionOf, rejectCreator, unrejectCreator, toggleShortlist, toggleInList } from "../core/store.js";
 import { stepLabel } from "../data/live.js";
 import { creatorCell } from "../core/parts.js";
+import { commentBtn } from "./comments.js";
 
 const REASONS = ["Giá cao", "Không hợp brief", "Khách không chọn", "Từng làm cho đối thủ"];
 const MAX = 300;
@@ -99,7 +100,7 @@ export function rejectedSection(l) {
     <ul class="rejected-list">${rows.map(({ r, c }) => `<li>
       <div class="rejected-who">${creatorCell(c, `${c.tier} · ${c.region || c.type}`)}</div>
       <div class="rejected-why"><strong>${esc(r.reason)}</strong><span class="dt-sub">${r.by ? `${esc(r.by)} · ` : ""}${relTime(r.at)}</span></div>
-      <button class="btn btn-sm" type="button" data-unreject="${c.id}" aria-label="Đưa ${esc(c.name)} lại bước Ứng viên">${icon("sync", 14)} Đưa lại</button></li>`).join("")}</ul>
+      <span class="rejected-acts">${commentBtn(c, l.id)}<button class="btn btn-sm" type="button" data-unreject="${c.id}" aria-label="Đưa ${esc(c.name)} lại bước Ứng viên">${icon("sync", 14)} Đưa lại</button></span></li>`).join("")}</ul>
   </details>`;
 }
 export function wireRejections(el, l) {

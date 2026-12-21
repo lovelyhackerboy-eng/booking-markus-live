@@ -71,6 +71,13 @@
       "when": 1797888059353,
       "tag": "0009_campaign_rejections",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1797889329411,
+      "tag": "0010_campaign_comments",
+      "breakpoints": true
     }
   ]
 }

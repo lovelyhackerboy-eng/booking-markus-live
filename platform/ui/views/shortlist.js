@@ -11,6 +11,7 @@ import { compareVerdict } from "../ai/mock-ai.js";
 import { post } from "../ai/copilot.js";
 import { refresh } from "../core/router.js";
 import { rejectBtn } from "./rejection.js";
+import { commentBtn } from "./comments.js";
 import { avatar, plat, tierBadge, relBadge, repBadge, stars, money, trend, creatorCell, brandChips, pageHead, emptyState, emptyArt, perfOf } from "../core/parts.js";
 
 let root = null, clientBrand = "";
@@ -91,7 +92,7 @@ function listHtml(list) {
   <div class="dt-wrap"><table class="dt">
     <thead><tr><th>Creator</th><th>Tier</th><th>Hero platform</th><th>SOW đề xuất</th><th class="t-right">Performance (view TB)</th><th class="t-right">Đơn giá</th><th>Quan hệ</th><th><span class="sr-only">Duyệt · Loại · Bỏ</span></th></tr></thead>
     ${list.map((x) => `<tbody class="${x.c.rel.status === "dnr" ? "is-flagged" : ""}"><tr>
-      <td class="t-main">${creatorCell(x.c)}<span class="dt-sub">${repBadge(x.c)}</span></td>
+      <td class="t-main">${creatorCell(x.c)}<span class="row-acts">${repBadge(x.c)}${commentBtn(x.c, proj.id)}</span></td>
       <td data-label="Tier">${tierBadge(x.c.tier)}</td>
       <td data-label="Hero platform"><span class="row" style="gap:6px">${plat(x.c.hero)} <strong class="num">${fmtNum(heroCh(x.c).followers.value)}</strong></span><span class="dt-sub">ER ${fmtPct(heroCh(x.c).er.value)}</span></td>
       <td data-label="SOW đề xuất" class="t-full">${rateSelect(x)}</td>
@@ -134,7 +135,7 @@ function compareHtml(list) {
     ${verdict.length ? `<section class="card card-ai card-pad"><h2 style="margin-bottom:8px">${icon("sparkles", 16)} Nhận định của AI</h2><ul class="bullets">${verdict.map((v) => `<li>${esc(v)}</li>`).join("")}</ul><p class="faint" style="margin-top:8px">Gợi ý dựa trên dữ liệu hiện có. Lựa chọn cuối cùng thuộc về bạn.</p></section>` : `<div class="banner">${icon("columns")}<div>Thêm ít nhất 2 creator để so sánh.</div></div>`}
     <div class="cmp-wrap card" tabindex="0" role="region" aria-label="Bảng so sánh, cuộn ngang nếu nhiều creator">
       <table class="cmp" style="--cols:${list.length}">
-        <thead><tr><th scope="col"><span class="sr-only">Tiêu chí</span></th>${list.map((x) => `<th scope="col"><div class="cmp-head">${avatar(x.c)}<a href="#/creator/${x.c.id}">${esc(x.c.name)}</a><span class="dt-sub">${esc(x.c.type)} · ${esc(x.c.region)}</span>
+        <thead><tr><th scope="col"><span class="sr-only">Tiêu chí</span></th>${list.map((x) => `<th scope="col"><div class="cmp-head">${avatar(x.c)}<a href="#/creator/${x.c.id}">${esc(x.c.name)}</a><span class="dt-sub">${esc(x.c.type)} · ${esc(x.c.region)}</span>${commentBtn(x.c, state.activeListId)}
           ${can("edit") ? `<span class="row" style="gap:4px">${rejectBtn(x.c)}<button class="btn btn-ghost btn-sm" type="button" data-rm="${x.c.id}" title="Bỏ (thêm nhầm): không ghi vào “Đã loại”">Bỏ</button></span>` : ""}</div></th>`).join("")}</tr></thead>
         <tbody>${rowsShown.map(([label, num, html, dir]) => { const vals = list.map(num); const b = dir ? best(vals, dir) : null; return `<tr><th scope="row">${esc(label)}</th>${list.map((x, i) => `<td class="${b != null && vals[i] === b ? "is-best" : ""}">${html(x)}</td>`).join("")}</tr>`; }).join("")}</tbody>
       </table>

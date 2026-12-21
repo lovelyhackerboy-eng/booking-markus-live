@@ -67,7 +67,13 @@ export function makeDemo() {
     "demo-draft": [],
     "demo-done": [16, 17, 18].map((k, i) => post("demo-done", byId.get(ids[k]), i + 1, byId.get(ids[k]).heroPlatform, rnd(200e3, 600e3))),
   };
-  DB = { creators, campaigns, posts, byId };
+  const said = (id, creatorId, authorName, body, h) => ({ id, creatorId, authorName, body, createdAt: day(h / 24), mine: false, canDelete: false });
+  const comments = [
+    said(1, null, "Account mẫu", "Khách muốn ưu tiên creator ở miền Nam, đăng trước 20/1.", 50),
+    said(2, ids[0], "Quản lý mẫu", "Bạn này hợp brief, @Bạn hỏi thêm lịch quay nhé.", 26),
+    said(3, ids[4], "Account mẫu", "Khách đã xem hồ sơ và thích.", 3),
+  ];
+  DB = { creators, campaigns, posts, byId, comments };
   return { creators, campaigns, bookings: [], activeListId: "demo-run" };
 }
 
@@ -88,11 +94,18 @@ function report(c) {
   return out;
 }
 
-export function demoApi(path, method) {
+export function demoApi(path, method, body) {
   const fail = (code) => { const e = new Error(code); e.status = 503; e.body = {}; return Promise.reject(e); };
   if (!DB) return fail("demo_off");
   if (path.startsWith("/ai/")) return fail("ai_unavailable"); // AI không chạy trên dữ liệu mẫu → giao diện dùng bộ lọc theo luật
   let m;
+  if ((m = path.match(/^\/campaigns\/([^/]+)\/comments$/))) {
+    if (method === "GET") return Promise.resolve({ ok: true, comments: m[1] === "demo-run" ? [...DB.comments] : [], people: [{ name: "Bạn" }, { name: "Account mẫu" }, { name: "Quản lý mẫu" }], viewers: 0 });
+    if (body.op === "remove") { DB.comments = DB.comments.filter((c) => c.id !== body.id); return Promise.resolve({ ok: true, comment: null }); }
+    const comment = { id: DB.comments.length + 100, creatorId: body.creatorId || null, authorName: "Bạn", body: body.body, createdAt: new Date().toISOString(), mine: true, canDelete: true };
+    if (m[1] === "demo-run") DB.comments.push(comment);
+    return Promise.resolve({ ok: true, comment });
+  }
   if ((m = path.match(/^\/campaigns\/([^/]+)\/posts$/))) return Promise.resolve({ ok: true, result: { added: 0, updated: 0, creators: 0 }, posts: DB.posts[decodeURIComponent(m[1])] || [] });
   if ((m = path.match(/^\/campaigns\/([^/]+)\/report$/))) {
     const c = DB.campaigns.find((x) => x.id === decodeURIComponent(m[1]));

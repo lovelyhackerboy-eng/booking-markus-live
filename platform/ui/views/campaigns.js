@@ -18,6 +18,7 @@ import * as lists from "./lists.js";
 import * as tracking from "./tracking.js";
 import * as reports from "./reports.js";
 import { rejectedSection, wireRejections } from "./rejection.js";
+import { commentsJump, wireComments } from "./comments.js";
 
 let root = null, scope = "all", ownerF = "", statusF = ""; // bộ lọc màn tổng
 
@@ -102,6 +103,7 @@ function renderDetail(el, p) {
     ${pageHead(l.name, `${statusBadge(l)} ${l.brand ? "Brand " + esc(l.brand) + " · " : ""}${people(l)} ${roleTag(l)}`,
       `${vis.length > 1 ? `<label class="sr-only" for="cp-switch">Đổi campaign</label><select class="select" id="cp-switch" style="width:auto">${vis.map((x) => `<option value="${x.id}" ${x.id === l.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
        ${can("edit") && FEATURES.aiAgent ? `<button class="btn btn-ai" type="button" data-act="assistant">${icon("sparkles", 16)} Trợ lý AI</button>` : ""}
+       ${commentsJump(l.id)}
        ${canManageList(l) ? `<button class="btn" type="button" data-act="members">${icon("users", 16)} Thành viên</button>` : ""}
        ${can("edit") ? `<button class="btn" type="button" data-act="settings" data-tour="camp-settings">${icon("sliders", 16)} Cài đặt</button>` : ""}`)}
     ${lifecycle(l, s)}
@@ -123,6 +125,7 @@ function renderDetail(el, p) {
     </div>
     <div class="camp-body" id="camp-body"></div>
     ${tab === "ung-vien" || tab === "lien-he" ? rejectedSection(l) : ""}
+    <div id="camp-comments" data-tour="comments"></div>
   </div>`;
   const body = $("#camp-body", el);
   if (tab === "ung-vien") shortlist.render(body, { view: p.view, export: p.export });
@@ -136,6 +139,7 @@ function renderDetail(el, p) {
   delegate(el, "click", "[data-act=assistant]", () => openAssistant(l));
   delegate(el, "click", "[data-act=settings]", (e, b) => openCampaignSettings(l.id, b.dataset.focus || ""));
   wireRejections(el, l);
+  wireComments(el, l);
   delegate(el, "click", "[data-life]", (e, b) => lifeAction(l, b.dataset.life));
 }
 

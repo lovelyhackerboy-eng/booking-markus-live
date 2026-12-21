@@ -250,6 +250,23 @@ export const campaignRejections = mysqlTable(
   (t) => [primaryKey({ columns: [t.campaignId, t.creatorId] })],
 );
 
+/* ---------- Campaign comments ("Trao đổi") ---------- */
+// Discussion of one campaign, optionally about one creator in it. Everyone who can see the campaign reads and writes
+// (lib/campaigns/comments.ts). `notes` cannot hold these: it always belongs to a creator. Deleting only sets deletedAt.
+export const campaignComments = mysqlTable(
+  "campaign_comments",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    campaignId: varchar("campaign_id", { length: 40 }).notNull(),
+    creatorId: varchar("creator_id", { length: 40 }), // null = about the campaign as a whole
+    authorEmail: varchar("author_email", { length: 190 }).notNull(),
+    body: text("body").notNull(),
+    createdAt: ts("created_at").notNull(),
+    deletedAt: ts("deleted_at"),
+  },
+  (t) => [index("campaign_comments_campaign_idx").on(t.campaignId)],
+);
+
 /* ---------- Bookings ---------- */
 
 export const bookings = mysqlTable(
