@@ -51,24 +51,20 @@
 
     <header class="topbar">
       <a class="topbar-brand" href="#/kham-pha" aria-label="Markus Creator OS"><img src="assets/markus-logo.png" alt="" /></a>
-      <button class="ask" id="btn-ask" type="button" aria-label="Hỏi AI Copilot hoặc ra lệnh (Ctrl K)" aria-haspopup="dialog" aria-controls="copilot">
+      <button class="ask" id="btn-ask" type="button" data-tour="ask" aria-label="Hỏi AI Copilot hoặc ra lệnh (Ctrl K)" aria-haspopup="dialog" aria-controls="copilot">
         <span class="ico" id="ask-ico"></span>
         <span class="ask-text">Hỏi AI hoặc ra lệnh…</span>
         <span class="kbd">Ctrl K</span>
       </button>
       <span class="spacer"></span>
-      <div class="role-switch user-chip" id="user-chip">
-        <span id="role-ico"></span><span class="user-text"><strong id="user-name"></strong><small class="faint" id="user-role"></small></span>
-        <button class="btn btn-ghost btn-sm" id="btn-logout" type="button">Đăng xuất</button>
-      </div>
-      <button class="btn" id="btn-style" type="button" aria-haspopup="menu" aria-expanded="false" title="Đổi phong cách giao diện"></button>
-      <button class="btn btn-ghost btn-icon" id="btn-theme" type="button" aria-label="Đổi giao diện sáng/tối"></button>
-      <button class="btn" id="btn-help" type="button" aria-haspopup="dialog" title="Hướng dẫn sử dụng: checkpoint + tour trên dữ liệu mẫu"></button>
-      <button class="btn" id="btn-feedback" type="button" aria-haspopup="dialog" title="Góp ý cho màn hình đang xem"></button>
+      <button class="btn" id="btn-help" type="button" data-tour="help" aria-haspopup="dialog" aria-label="Hướng dẫn" title="Hướng dẫn sử dụng: checkpoint + tour trên dữ liệu mẫu"></button>
+      <button class="btn" id="btn-feedback" type="button" data-tour="feedback" aria-haspopup="dialog" aria-label="Góp ý" title="Góp ý cho màn hình đang xem"></button>
       <a class="btn btn-ghost btn-icon count-btn show-m" id="btn-data-m" href="#/du-lieu" aria-label="Dữ liệu & đồng bộ"></a>
       <button class="btn count-btn hide-m" id="btn-shortlist" type="button" aria-haspopup="dialog">
-        <span class="ico" id="shortlist-ico"></span><span>Ứng viên</span><span class="count" id="shortlist-count">0</span>
+        <span class="ico" id="shortlist-ico"></span><span class="tb-label">Ứng viên</span><span class="count" id="shortlist-count">0</span>
       </button>
+      <!-- Menu người dùng: phong cách, sáng / tối, giới thiệu, đăng xuất (app.js vẽ nội dung) -->
+      <button class="btn btn-ghost user-btn" id="btn-user" type="button" data-tour="user-menu" aria-haspopup="menu" aria-expanded="false"></button>
     </header>
 
     <main id="main" tabindex="-1"></main>

@@ -91,8 +91,8 @@ function ytIssues(list) {
   if (!list.length) return "";
   const groups = {};
   list.forEach((x) => { (groups[x.error] ||= []).push(x); });
-  return `<section class="card" data-tour="yt-issues"><div class="card-head"><h3>${icon("alert", 16)} ${list.length} kênh YouTube không đọc được chỉ số</h3>
-      <span class="faint">Sửa link ở cột YouTube trên Google Sheet CREATOR_DB — lượt đọc sau tự cập nhật.</span></div>
+  return `<section class="card" data-tour="yt-issues"><div class="card-head"><h3>${icon("alert", 16)} ${list.length} kênh YouTube không đọc được chỉ số</h3></div>
+    <p class="faint users-hint">Sửa link ở cột YouTube trên Google Sheet CREATOR_DB — lượt đọc sau tự cập nhật.</p>
     ${Object.entries(groups).map(([code, xs]) => { const [label, hint] = ytErr(code); return `<details class="card-pad" ${Object.keys(groups).length === 1 ? "open" : ""}>
       <summary><strong>${esc(label)}</strong> · ${xs.length} kênh <span class="faint">— ${esc(hint)}</span></summary>
       <ul class="bullets">${xs.map((x) => `<li><a href="#/creator/${encodeURIComponent(x.creatorId)}?tab=kenh">${esc(x.name)}</a> · <a class="faint" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(String(x.url).replace(/^https?:\/\/(www\.)?/, ""))}</a> <span class="faint">· thử lần cuối ${relTime(x.at)}</span></li>`).join("")}</ul></details>`; }).join("")}
@@ -294,7 +294,7 @@ async function deleted(el) {
   const r = await load("del", "/admin/campaigns", el);
   if (!r) return;
   const ST = { draft: "Nháp", running: "Đang chạy", done: "Hoàn thành" };
-  el.innerHTML = r.campaigns.length ? `<section class="card"><div class="card-head"><h3>Campaign đã xoá</h3><span class="faint">Ẩn khỏi danh sách và báo cáo; dữ liệu vẫn giữ nguyên.</span></div>
+  el.innerHTML = r.campaigns.length ? `<section class="card"><div class="card-head"><h3>Campaign đã xoá</h3></div><p class="faint users-hint">Ẩn khỏi danh sách và báo cáo; dữ liệu vẫn giữ nguyên.</p>
     <div class="dt-wrap"><table class="dt"><thead><tr><th>Campaign</th><th>Phụ trách</th><th>Trạng thái trước khi xoá</th><th>Xoá bởi</th><th class="t-right">Creator</th><th></th></tr></thead><tbody>
       ${r.campaigns.map((c) => `<tr><td><strong>${esc(c.name)}</strong><span class="dt-sub">${esc(c.brand || "")}</span></td><td>${esc(c.owner || "—")}</td><td>${esc(ST[c.statusBefore] || "—")}</td><td>${esc(c.deletedBy || "—")}<span class="dt-sub">${relTime(c.deletedAt)}</span></td><td class="t-right num">${c.entries}</td>
         <td><button class="btn btn-sm" type="button" data-restore="${c.id}">${icon("sync", 14)} Khôi phục</button></td></tr>`).join("")}

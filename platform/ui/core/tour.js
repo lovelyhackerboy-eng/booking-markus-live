@@ -24,7 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
    `perm` = chỉ hiện với vai trò có quyền đó. Selector ưu tiên [data-tour=…] để đổi giao diện không làm gãy hướng dẫn. */
 export const CHECKPOINTS = [
   { id: "discover", since: "1.0.0", title: "Tìm creator phù hợp", goal: "Lọc kho creator, đọc view trung bình / ER, lưu vào campaign.", steps: [
-    { hash: "#/kham-pha", sel: "#btn-ask", title: "Hỏi bằng câu tự nhiên", body: "Gõ như nói chuyện: “creator mẹ bỉm TP.HCM dưới 500K follower, view tốt”. AI đọc câu và đặt bộ lọc giúp bạn (Ctrl K)." },
+    { hash: "#/kham-pha", sel: "[data-tour=ask]", title: "Hỏi bằng câu tự nhiên", body: "Gõ như nói chuyện: “creator mẹ bỉm TP.HCM dưới 500K follower, view tốt”. AI đọc câu và đặt bộ lọc giúp bạn (Ctrl K)." },
     { sel: ".disc-side", title: "Bộ lọc chi tiết", body: "Lọc theo nền tảng, tier, ngành, khu vực, giá… Mỗi lựa chọn lọc ngay danh sách bên phải.", place: "right" },
     { sel: ".res-stats, .dt.sheet tbody tr", title: "Chỉ số tự cập nhật", body: "View trung bình và ER tính từ các clip gần nhất (YouTube tự đọc mỗi ngày; TikTok, Facebook, Instagram nhập tay). Admin chỉnh công thức được." },
     { sel: "[data-save]", title: "Lưu vào campaign", body: "Bấm để đưa creator vào bước Ứng viên của một campaign (hoặc tạo campaign mới ngay tại đây)." },
@@ -42,7 +42,7 @@ export const CHECKPOINTS = [
   ] },
   { id: "contact", since: "1.0.0", title: "Kéo thả tiến độ liên hệ", goal: "Đưa creator qua các bước tới “Đã chốt” bằng kanban.", steps: [
     { hash: "#/campaign/demo-run?tab=lien-he", sel: ".kanban", title: "Kanban các bước", body: "Mỗi cột là một bước (đổi được ở Cài đặt). Kéo thẻ creator sang cột khác để cập nhật — tự ghi vào CRM của creator." },
-    { sel: ".kb-col:first-child .kb-card", title: "Thử kéo thả", body: "Xem ví dụ: thẻ này sẽ tự chuyển sang bước kế tiếp. Trên điện thoại / bàn phím dùng ô chọn bước trên thẻ hoặc Alt + ← →.", todo: "Nhìn thẻ được nhấc lên và tự sang cột bên cạnh, rồi bấm “Tiếp”.", run: demoMove },
+    { sel: ".kb-card", title: "Thử kéo thả", body: "Xem ví dụ: thẻ này sẽ tự chuyển sang bước kế tiếp. Trên điện thoại / bàn phím dùng ô chọn bước trên thẻ hoặc Alt + ← →.", todo: "Nhìn thẻ được nhấc lên và tự sang cột bên cạnh, rồi bấm “Tiếp”.", run: demoMove },
     { sel: "[data-tour=contact-view]", title: "Kanban hoặc Bảng", body: "Chuyển sang dạng bảng để lọc, chọn nhiều dòng và đổi tiến độ hàng loạt." },
   ] },
   { id: "tracking", since: "1.0.0", title: "Theo dõi bài đăng", goal: "Ghi nhận bài đăng và số view của creator đã chốt.", steps: [
@@ -59,8 +59,9 @@ export const CHECKPOINTS = [
   ] },
   { id: "about", since: "1.0.0", title: "Góp ý, giới thiệu & bản mới", goal: "Gửi góp ý, xem release note và mở lại hướng dẫn.", steps: [
     { hash: "#/gioi-thieu", sel: "#release-notes", title: "Release note", body: "Mỗi phiên bản ghi rõ có gì mới, cải tiến và giới hạn hiện tại. Khi lên bản mới, app báo một lần và đánh dấu ở mục Giới thiệu." },
-    { sel: "#btn-feedback", title: "Gửi góp ý", body: "Một góp ý = một vấn đề. Màn hình, vai trò, phiên bản tự ghi kèm; bạn xem được trạng thái xử lý và phản hồi của Admin." },
-    { sel: "#btn-help", title: "Xem lại hướng dẫn", body: "Mở lại danh sách checkpoint bất cứ lúc nào. Hướng dẫn cho tính năng mới có nhãn “Mới”." },
+    { sel: "[data-tour=feedback]", title: "Gửi góp ý", body: "Một góp ý = một vấn đề. Màn hình, vai trò, phiên bản tự ghi kèm; bạn xem được trạng thái xử lý và phản hồi của Admin." },
+    { since: "1.4.0", sel: "[data-tour=user-menu]", title: "Menu của bạn", body: "Đổi phong cách, sáng / tối, xem release note và đăng xuất đều nằm trong menu này." },
+    { sel: "[data-tour=help]", title: "Xem lại hướng dẫn", body: "Mở lại danh sách checkpoint bất cứ lúc nào. Hướng dẫn cho tính năng mới có nhãn “Mới”." },
   ] },
   { id: "admin", since: "1.0.0", perm: "admin", title: "Quản trị hệ thống", goal: "Theo dõi máy chủ, lịch đồng bộ, góp ý và campaign đã xoá.", steps: [
     { since: "1.2.1", hash: "#/quan-tri?tab=he-thong", sel: "[data-tour=yt-issues]", title: "Kênh YouTube lỗi link", body: "Danh sách kênh không đọc được chỉ số (link không tồn tại, không phải link kênh…). Sửa link trên Google Sheet CREATOR_DB — lượt đọc sau tự cập nhật." },
@@ -370,7 +371,7 @@ export function openPanel() {
 /** Gắn nút "Hướng dẫn" vào topbar; lần đầu, sau mỗi lần deploy hoặc khi Admin đặt lại → hộp chào. Trả về true nếu mở hộp chào. */
 export function initTour(btn) {
   if (!btn) return false;
-  btn.innerHTML = `${icon("help", 18)}<span class="hide-m">Hướng dẫn</span>`;
+  btn.innerHTML = `${icon("help", 18)}<span class="tb-label">Hướng dẫn</span>`;
   btn.addEventListener("click", () => (panel ? closePanel() : openPanel()));
   if (!state.user) return false;
   const t = read();

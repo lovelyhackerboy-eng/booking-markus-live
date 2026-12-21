@@ -181,6 +181,8 @@ a.chan-item:hover .num { text-decoration: underline; }
   .sort-dir-txt, .sort-label { display: none; } /* màn hẹp: chỉ còn ô tiêu chí + icon chiều; chiều nằm trong aria-label + title */
   .btn-filter { flex: none; }
   #dock { bottom: calc(var(--bottomnav-h) + var(--sp-5)); }
+  /* Tab / cuộn tới một nút thì nút dừng phía trên thanh "N ứng viên", không nằm dưới nó */
+  html:has(.dock) { scroll-padding-bottom: calc(var(--bottomnav-h) + var(--sp-5) + 64px); }
   .dock .btn:first-of-type { display: none; }
   .dock-camp, .dock-more { display: none; } /* tên campaign nằm ở title của nút; màn hẹp chỉ giữ số ứng viên */
 }
@@ -430,8 +432,10 @@ a.chan-item:hover .num { text-decoration: underline; }
 .kb-card:active { cursor: grabbing; }
 .kb-card.is-dragging { opacity: .35; transform: scale(.98); }
 .kb-card-meta, .kb-card-foot { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); min-width: 0; }
-.kb-card-foot { justify-content: space-between; }
-.kb-card-foot .pill-wrap { min-width: 0; max-width: 70%; }
+/* Ô chọn bước một dòng riêng, rộng hết thẻ: cạnh thời gian thì cột 240px cắt mất tên bước ("Đã liên hệ qu…") */
+.kb-card-foot { flex-wrap: wrap; justify-content: space-between; }
+.kb-card-foot .pill-wrap, .kb-card-foot .pill-select { width: 100%; max-width: none; }
+.kb-card-foot > .faint { white-space: nowrap; }
 .kb-placeholder { height: 56px; border-radius: var(--r-md, 12px); border: 2px dashed color-mix(in srgb, var(--pill) 60%, transparent); background: color-mix(in srgb, var(--pill) 8%, transparent); }
 @media (max-width: 640px) { .kanban { grid-auto-columns: 82%; align-items: start; } }
 
@@ -534,5 +538,5 @@ a.chan-item:hover .num { text-decoration: underline; }
 @media (max-width: 640px) { .fb-dl { grid-template-columns: 1fr; } .fb-admin { grid-template-columns: 1fr auto auto; } .fb-admin select { grid-column: 1 / -1; } }
 
 /* Quản trị → Người dùng */
-.users-hint { margin: 0; padding: 0 var(--sp-4) var(--sp-3); }
+.users-hint { margin: 0; padding: var(--sp-3) var(--sp-5); }
 .login[data-state=pending] .welcome-steps, .login[data-state=pending] .welcome-lead { text-align: left; }

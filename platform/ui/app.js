@@ -3,7 +3,7 @@
 // Muốn thêm hướng visual: (1) tạo styles/ten.css với [data-style="ten"], (2) thêm <link> trong index.html,
 //                         (3) thêm 1 mục vào STYLES dưới đây và vào NATIVE trong script đầu index.html.
 
-import { $, $$, esc, icon, openMenu } from "./core/ui.js";
+import { $, $$, esc, icon, initials, openMenu } from "./core/ui.js";
 import { state, can, on, setNavOpen, ROLES, activeList, campaignHash, canSeeBooking, applySnapshot, FEATURES, reload } from "./core/store.js";
 import { loadSession, loadSnapshot, logout } from "./data/live.js";
 import { renderLogin } from "./views/login.js";
@@ -83,6 +83,7 @@ function drawNav() {
   $("#shortlist-count").textContent = state.shortlist.length;
   $("#shortlist-count").dataset.zero = String(!state.shortlist.length); // badge đỏ kiểu iOS chỉ khi có mục
   $("#btn-shortlist").title = activeList() ? `Ứng viên của campaign đang làm: ${activeList().name}` : "Bạn chưa theo dõi campaign nào";
+  $("#btn-shortlist").setAttribute("aria-label", `Ứng viên: ${state.shortlist.length} creator`); // thanh hẹp chỉ còn icon + số
   const need = state.reviewQueue.length + state.conflicts.length;
   $("#btn-data-m").hidden = !FEATURES.dataSync;
   $("#btn-data-m").innerHTML = `${icon("data", 20)}${need ? `<span class="dot" aria-label="${need} chỉ số cần xem lại">${need}</span>` : ""}`;
@@ -97,48 +98,51 @@ const STYLES = [
 ];
 const html = document.documentElement;
 const pref = (k, v) => { try { localStorage.setItem("markus_proto_" + k, v); } catch (e) {} };
-function drawStyle() {
-  const s = STYLES.find((x) => x.id === html.dataset.style) || STYLES[0];
-  const dark = html.dataset.theme === "dark";
-  $("#btn-style").innerHTML = `${icon("palette", 18)}<span class="style-name">${esc(s.label)}</span>`;
-  $("#btn-style").setAttribute("aria-label", `Phong cách giao diện: ${s.label}`);
-  $("#btn-style").setAttribute("aria-label", `Phong cách: ${s.label}. Bấm để đổi`);
-  $("#btn-theme").innerHTML = icon(dark ? "sun" : "moon", { size: 20, variant: "fill" });
-  $("#btn-theme").title = dark ? "Chuyển giao diện sáng" : "Chuyển giao diện tối";
-}
 function setStyle(id) {
   const s = STYLES.find((x) => x.id === id);
   html.dataset.style = s.id; pref("style", s.id);
   html.dataset.theme = s.theme; pref("theme", s.theme); // mỗi hướng mở ở theme "gốc" của nó; người dùng vẫn đổi sáng/tối được
-  drawStyle();
 }
-function setTheme(theme) { html.dataset.theme = theme; pref("theme", theme); drawStyle(); }
-$("#btn-style").addEventListener("click", (e) => openMenu(e.currentTarget, () => [
+function setTheme(theme) { html.dataset.theme = theme; pref("theme", theme); }
+
+/* ---------- Menu người dùng (avatar góc phải): mọi mục phụ của thanh trên cùng nằm ở đây ----------
+   Chưa đăng nhập: cùng nút này chỉ còn phần giao diện. */
+const userMenu = () => [
+  ...(state.user ? [{ title: `${state.user.name} · ${ROLES[state.user.role].label}` }, { sep: true }] : []),
   { title: "Phong cách" },
   ...STYLES.map((s) => ({ label: `${s.label} — ${s.hint}`, checked: html.dataset.style === s.id, keepOpen: true, run: () => setStyle(s.id) })),
   { sep: true },
   { title: "Giao diện" },
   { label: "Sáng", checked: html.dataset.theme === "light", keepOpen: true, run: () => setTheme("light") },
   { label: "Tối", checked: html.dataset.theme === "dark", keepOpen: true, run: () => setTheme("dark") },
-]));
-$("#btn-theme").addEventListener("click", () => setTheme(html.dataset.theme === "dark" ? "light" : "dark"));
+  ...(state.user ? [
+    { sep: true },
+    { label: "Giới thiệu & release note", run: () => { location.hash = "#/gioi-thieu"; } },
+    { label: "Đăng xuất", run: async () => { await logout(); location.reload(); } },
+  ] : []),
+];
+$("#btn-user").addEventListener("click", (e) => openMenu(e.currentTarget, userMenu));
 
 /* ---------- Khung ---------- */
 $("#ask-ico").innerHTML = icon("sparkles", { size: 18, variant: "fill" });
 $("#shortlist-ico").innerHTML = icon("list", 18);
-$("#role-ico").innerHTML = icon("person", 20);
 $("#btn-ask").addEventListener("click", () => (FEATURES.copilot ? openCopilot() : openAssistant(activeList())));
 $("#btn-shortlist").addEventListener("click", () => shortlist.openShortlistDrawer());
 initFeedback($("#btn-feedback"));
 $("#btn-nav-toggle").addEventListener("click", () => { setNavOpen(!state.navOpen); drawNav(); });
-// Người đang đăng nhập (vai trò do server quyết định theo tab Employees) + đăng xuất.
+// Người đang đăng nhập (vai trò do server quyết định, Admin đổi ở Quản trị → Người dùng).
 function drawUser() {
-  const u = state.user;
-  $("#user-name").textContent = u ? u.name : "";
-  $("#user-role").textContent = u ? ROLES[u.role].label : "";
-  $("#user-chip").title = u ? `${u.email} · vai trò ${ROLES[u.role].label} (theo tab Employees)` : "";
+  const u = state.user, b = $("#btn-user");
+  if (!u) {
+    b.innerHTML = `${icon("palette", 18)}<span>Giao diện</span>`;
+    b.title = "Đổi phong cách, sáng / tối";
+    return;
+  }
+  const role = ROLES[u.role].label;
+  b.innerHTML = `<span class="user-avatar" aria-hidden="true">${esc(initials(u.name))}</span><span class="user-text"><strong>${esc(u.name)}</strong><small class="faint">${esc(role)}</small></span>`;
+  b.title = `${u.email} · vai trò ${role}`;
+  b.setAttribute("aria-label", `Menu của ${u.name}, vai trò ${role}: giao diện, giới thiệu, đăng xuất`);
 }
-$("#btn-logout").addEventListener("click", async () => { await logout(); location.reload(); });
 $("#btn-ask").hidden = !(FEATURES.copilot || FEATURES.aiAgent);
 
 // Ngữ cảnh copilot = view hiện tại tự khai báo; view không khai báo thì dùng mặc định.
@@ -162,7 +166,7 @@ on("lists", () => { syncSaveButtons(); current()?.view.onLists?.(); });
 
 // Tắt các phần chưa có dữ liệu thật: <html class="f-off-xxx"> + CSS [data-f="xxx"] { display: none }.
 Object.entries(FEATURES).forEach(([k, on]) => { if (!on) html.classList.add("f-off-" + k); });
-drawStyle();
+drawUser();
 // Khởi động: chưa đăng nhập → màn đăng nhập Google; đã đăng nhập → nạp dữ liệu theo vai trò rồi mới vẽ.
 (async () => {
   let session = null;

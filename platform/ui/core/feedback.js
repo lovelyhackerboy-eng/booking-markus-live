@@ -20,7 +20,7 @@ const screenName = () => {
 };
 
 export function initFeedback(btn) {
-  btn.innerHTML = `${icon("message", 18)}<span class="hide-m">Góp ý</span>`;
+  btn.innerHTML = `${icon("message", 18)}<span class="tb-label">Góp ý</span>`;
   btn.addEventListener("click", openFeedback);
 }
 
