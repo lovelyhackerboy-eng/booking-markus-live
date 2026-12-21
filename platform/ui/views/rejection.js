@@ -23,6 +23,9 @@ export const rejectedBadge = (creatorId) => {
   return r ? `<span class="badge badge-danger" title="Lý do: ${esc(r.reason)}${r.by ? ` · ${esc(r.by)}` : ""}">Đã loại ở campaign này</span>` : "";
 };
 
+/** Chỗ cho nhãn trên ở Khám phá: onShortlist() của màn đó vẽ lại khi loại / đưa lại hoặc đổi campaign đang làm. */
+export const rejectedSlot = (c) => `<span class="rejected-slot" data-rejected="${c.id}">${rejectedBadge(c.id)}</span>`;
+
 /* ---------- Loại ---------- */
 export function askReject(listId, creatorId) {
   const l = getList(listId), c = getCreator(creatorId);

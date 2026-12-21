@@ -5,7 +5,7 @@
 // - Trong hướng dẫn mọi lời gọi API đi qua demoApi: KHÔNG có request nào ghi lên máy chủ; thoát là nạp lại dữ liệu thật.
 
 import { $, esc, icon, toast, openOverlay, delegate } from "./ui.js";
-import { state, can, enterDemo, exitDemo, moveEntry, getList, emit } from "./store.js";
+import { state, can, enterDemo, exitDemo, moveEntry, getList, emit, setPref } from "./store.js";
 import { CURRENT, RELEASES } from "../data/releases.js";
 import { makeDemo, demoApi } from "./demo.js";
 import { inDemo } from "../data/live.js";
@@ -26,8 +26,10 @@ export const CHECKPOINTS = [
   { id: "discover", since: "1.0.0", title: "Tìm creator phù hợp", goal: "Lọc kho creator, đọc view trung bình / ER, lưu vào campaign.", steps: [
     { hash: "#/kham-pha", sel: "[data-tour=ask]", title: "Hỏi bằng câu tự nhiên", body: "Gõ như nói chuyện: “creator mẹ bỉm TP.HCM dưới 500K follower, view tốt”. AI đọc câu và đặt bộ lọc giúp bạn (Ctrl K)." },
     { sel: ".disc-side", title: "Bộ lọc chi tiết", body: "Lọc theo nền tảng, tier, ngành, khu vực, giá… Mỗi lựa chọn lọc ngay danh sách bên phải.", place: "right" },
-    { sel: ".res-stats, .dt.sheet tbody tr", title: "Chỉ số tự cập nhật", body: "View trung bình và ER tính từ các clip gần nhất (YouTube tự đọc mỗi ngày; TikTok, Facebook, Instagram nhập tay). Admin chỉnh công thức được." },
+    { sel: ".res-stats, .disc-table tbody", title: "Chỉ số tự cập nhật", body: "View trung bình và ER tính từ các clip gần nhất (YouTube tự đọc mỗi ngày; TikTok, Facebook, Instagram nhập tay). Admin chỉnh công thức được." },
     { sel: "[data-save]", title: "Lưu vào campaign", body: "Bấm để đưa creator vào bước Ứng viên của một campaign (hoặc tạo campaign mới ngay tại đây)." },
+    { since: "1.4.0", sel: "[data-tour=view-table]", title: "Xem dạng Bảng", body: "Muốn so nhanh nhiều người thì chuyển sang Bảng: mỗi dòng có view trung bình, ER, kênh, và giá tham khảo nếu bạn được xem giá. Mỗi trang 10 người.", todo: "Xem màn hình tự chuyển sang Bảng, rồi bấm “Tiếp”.", run: demoTable },
+    { since: "1.4.0", sel: "[data-tour=row-more]", title: "Xem clip ngay trên dòng", body: "Bấm “Xem clip” để mở các clip gần nhất kèm số view và link trang của creator. Bấm lần nữa để thu gọn." },
   ] },
   { id: "campaign", since: "1.0.0", title: "Tạo & quản lý campaign", goal: "Nháp → Đang chạy → Hoàn thành, cài đặt ngày, ngân sách, các bước.", steps: [
     { hash: "#/campaign", sel: "[data-act=new]", title: "Tạo campaign", body: "Campaign mới luôn bắt đầu ở trạng thái Nháp. Campaign nháp xoá được." },
@@ -78,6 +80,15 @@ export const CHECKPOINTS = [
     { hash: "#/quan-tri?tab=da-xoa", sel: ".admin-tabs", title: "Campaign đã xoá", body: "Khôi phục campaign bị xoá nhầm, về đúng trạng thái trước khi xoá." },
   ] },
 ];
+
+async function demoTable() {
+  await sleep(900);
+  if (!cur || state.viewMode === "table") return;
+  setPref("viewMode", "table"); // trong hướng dẫn không lưu; thoát ra là về kiểu xem cũ
+  emit("data");
+  const b = document.querySelector("[data-tour=view-table]");
+  if (b) place(b);
+}
 
 async function demoMove() {
   await sleep(900);

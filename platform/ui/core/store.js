@@ -42,6 +42,7 @@ export const state = {
   ],
   lists: [],
   viewMode: load("viewMode", "cards"),
+  tableSize: load("tableSize", 10), // số creator mỗi trang ở kiểu xem Bảng của Khám phá
   listCols: load("listCols", ["stage", "rel", "contact", "rate", "owner"]),
   contactView: load("contactView", "board"), // tab Liên hệ: "board" (kanban kéo thả) | "table"
   lastGlobalSync: null,
@@ -96,6 +97,7 @@ export function enterDemo(snapshot, handler) {
 export async function exitDemo() {
   setDemoHandler(null);
   state.activeListId = load("activeListId", null);
+  state.viewMode = load("viewMode", "cards"); // hướng dẫn có bước tự chuyển sang Bảng
   await reload();
 }
 // Ghi lên server; lỗi → báo và nạp lại để giao diện khớp với server.

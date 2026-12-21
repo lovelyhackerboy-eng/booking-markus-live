@@ -18,12 +18,13 @@ import { LAYERS, FILTER_DEFS, emptyFilters, chipsOf, removeChip, activeCount, ra
 import { competitorsOf, PLATFORMS, COMPANIES, tierRank } from "../data/catalog.js";
 import { parseQuery, recommend } from "../ai/mock-ai.js";
 import { post, briefToFilters } from "../ai/copilot.js";
-import { note, avatar, creatorCell, tierBadge, relBadge, repBadge, channelRow, channelCells, benchRate, brandChips, brandStack, thumbs, plat, money, stars, trend, ring, emptyState } from "../core/parts.js";
+import { note, avatar, tierBadge, relBadge, repBadge, channelRow, brandStack, thumbs, plat, money, stars, trend, ring, emptyState, whyHtml } from "../core/parts.js";
 import { platformIcon } from "../core/platform-icons.js";
 import { setQuery } from "../core/router.js";
 import { openLookalike } from "./lookalike.js";
 import { openSaveMenu, saveLabel } from "./lists.js";
-import { rejectedBadge, addChecked } from "./rejection.js";
+import { rejectedBadge, rejectedSlot, addChecked } from "./rejection.js";
+import { tableHtml, tableNote, pageOf, pagerHtml, wireTable, loadOpenRows, forgetClips } from "./discovery-table.js";
 
 const EXAMPLES = [
   "Mẹ & bé ở Hà Nội, tier Micro hoặc Mid-tier",
@@ -128,7 +129,7 @@ export function render(el, params = {}) {
             </span>
             <div class="segmented" role="group" aria-label="Kiểu hiển thị kết quả">
               <button type="button" data-mode="cards" aria-pressed="${state.viewMode === "cards"}" title="Thẻ có nội dung gần đây">${icon("grid", 14)} Thẻ</button>
-              <button type="button" data-mode="table" aria-pressed="${state.viewMode === "table"}" title="Bảng gọn">${icon("table", 14)} Bảng</button>
+              <button type="button" data-mode="table" data-tour="view-table" aria-pressed="${state.viewMode === "table"}" title="Bảng: so giá, view, ER">${icon("table", 14)} Bảng</button>
             </div>
             <button class="btn btn-filter" type="button" id="btn-filter">${icon("sliders", 16)} Bộ lọc <span class="badge badge-primary" id="filter-n" hidden></span></button>
           </div>
@@ -159,6 +160,8 @@ export function render(el, params = {}) {
   delegate(root, "click", "[data-act='explore-out']", openExploreOut);
   delegate(root, "click", "[data-lookalike]", (e, b) => openLookalike(getCreator(b.dataset.lookalike)));
   $("#btn-filter", root).addEventListener("click", () => openFilterDrawer());
+  wireTable(root, drawResults);
+  forgetClips();
   // Đổi tiêu chí → về chiều mặc định của tiêu chí đó (giá: thấp → cao; còn lại: cao → thấp).
   const drawSortDir = () => { $("#sort-dir-wrap", root).innerHTML = sortDirBtn(); };
   $("#sort", root).addEventListener("change", (e) => { state.sort = e.target.value; state.sortDir = sortDef().dir || "desc"; drawSortDir(); drawResults(); });
@@ -280,13 +283,6 @@ function compute() {
   return { matches: sorter ? [...rec.matches].sort(sorter) : rec.matches, near: rec.near, active };
 }
 const flagged = () => (state.filters.competitorOf ? competitorsOf(state.filters.competitorOf) : []);
-const whyHtml = (r, active) => (active || r.warn.length ? `<div class="why">
-    ${r.fail.map((x) => `<span class="why-miss">${esc(x.text)}</span>`).join("")}
-    ${r.pass.map((x) => `<span class="why-ok">${esc(x.text)}</span>`).join("")}
-    ${active ? r.plus.map((x) => `<span class="why-plus">${esc(x)}</span>`).join("") : ""}
-    ${r.warn.map((x) => `<span class="why-miss">${note(x)}</span>`).join("")}</div>` : "");
-const scorePill = (r) => `<span class="score ${r.fail.length ? "score-mid" : ""}" title="Độ phù hợp: 70% khớp tiêu chí + 30% chất lượng hợp tác">${icon("sparkles", 12)} ${r.score}</span>`;
-
 /** Nhãn nhỏ nói rõ hàng Follower / ER / View đang lấy số của kênh nào (chỉ hiện khi đang lọc theo nền tảng). */
 function srcNote(c) {
   const fp = focusPlatform(state.filters);
@@ -295,9 +291,6 @@ function srcNote(c) {
     ? `<p class="res-src">${plat(fp, 14)} Số liệu theo bộ lọc · ${PLATFORMS[fp].label}</p>`
     : `<p class="res-src is-fallback">Chưa có kênh ${PLATFORMS[fp].label} · đang hiện số kênh chính (${PLATFORMS[c.hero].label})</p>`;
 }
-
-// Chỗ cho nhãn "Đã loại ở campaign này": onShortlist() vẽ lại khi loại / đưa lại hoặc đổi campaign đang làm.
-const rejectedSlot = (c) => `<span class="rejected-slot" data-rejected="${c.id}">${rejectedBadge(c.id)}</span>`;
 
 /** Kiểu "Thẻ": hàng rộng có hàng Kênh đa nền tảng, chỉ số chính, avatar brand, dải nội dung gần đây và 3 hành động ngay trên từng kết quả. */
 function cardHtml(r, active) {
@@ -328,41 +321,20 @@ function cardHtml(r, active) {
   </article>`;
 }
 
-function rowHtml(r, active, cols) {
-  const c = r.c, mp = metricPlatform(c, state.filters), h = c.channels[mp], picked = inShortlist(c.id), pend = pendingOf(c.id);
-  const why = whyHtml(r, active);
-  return `<tbody class="${picked ? "is-selected" : ""} ${c.rel.status === "dnr" ? "is-flagged" : ""}">
-    <tr>
-      <td class="t-check"><label class="check" title="${activeList() ? `Thêm vào Ứng viên của campaign “${esc(activeList().name)}”` : "Chưa có campaign đang làm"}"><input type="checkbox" data-shortlist="${c.id}" ${picked ? "checked" : ""} ${activeList() && can("edit") ? "" : "disabled"} aria-label="Thêm ${esc(c.name)} vào Ứng viên ${activeList() ? "của campaign " + esc(activeList().name) : ""}" /></label></td>
-      <td class="t-main">${creatorCell(c)}<span class="row-acts">${rejectedSlot(c)}${repBadge(c)}<button class="btn btn-sm btn-primary" type="button" data-save="${c.id}" data-compact aria-haspopup="menu" title="Lưu vào campaign">${saveLabel(c.id, true)}</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-lookalike="${c.id}" aria-label="Tìm creator tương tự ${esc(c.name)}" title="Tìm tương tự">${icon("similar", 16)}</button></span></td>
-      <td data-label="Overall tier">${tierBadge(c.tier)}</td>
-      <td data-label="Kênh" class="t-ch">${channelCells(c)}<span class="dt-sub"><span data-f="metrics">ER ${PLATFORMS[mp].label} ${fmtPct(h.er.value)} · View TB ${fmtNum(h.avgViews.value)} · </span>tổng ~${fmtNum(totalFollowers(c))} · ${relTime(c.lastSynced)}${pend ? " · chờ duyệt" : ""}</span></td>
-      <td data-label="Giá tham chiếu" class="t-right">${benchRate(c)}</td>
-      <td data-label="Brand đã hợp tác" class="t-full" data-f="brands">${brandChips(c, 3, flagged())}</td>
-      <td data-label="Quan hệ">${relBadge(c.rel.status)}<span class="dt-sub"><span data-f="metricsExtra">${stars(c.rel.score)} · </span>${esc(c.rel.owner)}</span></td>
-      ${active ? `<td data-label="Độ phù hợp (AI)">${scorePill(r)}</td>` : ""}
-    </tr>${why ? `<tr class="dt-why"><td colspan="${cols}" class="t-full">${why}</td></tr>` : ""}
-  </tbody>`;
-}
-function listHtml(list, active) {
-  if (state.viewMode === "cards") return `<div class="stack res-list stagger">${list.map((r) => cardHtml(r, active)).join("")}</div>`;
-  const cols = active ? 8 : 7;
-  return `<div class="dt-wrap"><table class="dt">
-    <thead><tr><th class="t-check"><span class="sr-only">Ứng viên của campaign đang làm</span></th><th>Creator</th><th>Overall tier</th><th title="Bấm vào từng kênh để mở trang của creator">Kênh ${icon("external", 12)}</th><th class="t-right">Giá tham chiếu</th><th data-f="brands">Brand đã hợp tác</th><th>Quan hệ</th>${active ? "<th>Phù hợp</th>" : ""}</tr></thead>
-    ${list.map((r) => rowHtml(r, active, cols)).join("")}
-  </table></div>`;
-}
+const listHtml = (list, active) => (state.viewMode === "cards" ? `<div class="stack res-list stagger">${list.map((r) => cardHtml(r, active)).join("")}</div>` : tableHtml(list, active, flagged()));
 
 function drawResults() {
   const { matches, near, active } = compute();
   $("#count", root).textContent = `${matches.length} creator`;
-  let html = matches.length ? listHtml(matches, active)
+  const table = state.viewMode === "table", p = table ? pageOf(matches) : { rows: matches, last: true };
+  let html = matches.length ? (table ? tableNote() : "") + listHtml(p.rows, active) + (table ? pagerHtml(p, matches.length) : "")
     : emptyState("search", "Không có creator khớp tất cả tiêu chí", near.length ? "Xem các creator gần khớp bên dưới, hoặc nới bớt một điều kiện." : "Hãy bỏ bớt điều kiện.", `<button class="btn" type="button" data-clear>Xoá bộ lọc</button>`);
-  if (near.length) {
+  if (near.length && p.last) {
     html += `<div class="near-head"><h2>Gần khớp — lệch đúng 1 tiêu chí <span class="badge">${near.length}</span></h2>
       <p class="faint">AI gợi ý thêm để bạn cân nhắc nới điều kiện. Tiêu chí lệch được đánh dấu ✕.</p></div>${listHtml(near, true)}`;
   }
   $("#results", root).innerHTML = html;
+  if (table) loadOpenRows(root);
   drawDock();
 }
 

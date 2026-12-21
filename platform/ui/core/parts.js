@@ -57,6 +57,13 @@ export const channelIcon = (channel) => (/zalo/i.test(channel) ? platformIcon("z
 
 export const tierBadge = (tier) => `<span class="badge tier tier-${tier.toLowerCase()}">${esc(tier)}</span>`;
 export const relBadge = (status) => `<span class="badge badge-${REL_STATUS[status].tone || "outline"}" title="${esc(REL_STATUS[status].desc)}">${esc(REL_STATUS[status].label)}</span>`;
+/** Vì sao khớp / lệch bộ lọc, và cảnh báo quan hệ (r = 1 kết quả của recommend()). */
+export const whyHtml = (r, active) => (active || r.warn.length ? `<div class="why">
+    ${r.fail.map((x) => `<span class="why-miss">${esc(x.text)}</span>`).join("")}
+    ${r.pass.map((x) => `<span class="why-ok">${esc(x.text)}</span>`).join("")}
+    ${active ? r.plus.map((x) => `<span class="why-plus">${esc(x)}</span>`).join("") : ""}
+    ${r.warn.map((x) => `<span class="why-miss">${note(x)}</span>`).join("")}</div>` : "");
+export const scorePill = (r) => `<span class="score ${r.fail.length ? "score-mid" : ""}" title="Độ phù hợp: 70% khớp tiêu chí + 30% chất lượng hợp tác">${icon("sparkles", 12)} ${r.score}</span>`;
 export const stars = (score) => (score ? `<span class="stars" role="img" aria-label="Working score ${String(score).replace(".", ",")} trên 5">${icon("star", { size: 14, variant: "fill" })}<span class="num">${String(score).replace(".", ",")}</span></span>` : `<span class="faint">Chưa có</span>`);
 
 export function creatorCell(c, sub) {
