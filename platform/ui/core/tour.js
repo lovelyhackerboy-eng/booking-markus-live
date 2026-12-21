@@ -41,6 +41,7 @@ export const CHECKPOINTS = [
   ] },
   { id: "candidates", since: "1.0.0", title: "Chọn & duyệt ứng viên", goal: "So sánh, ước tính KPI, duyệt creator sang bước Liên hệ.", steps: [
     { hash: "#/campaign/demo-run?tab=ung-vien", sel: ".project-bar", title: "Ước tính KPI", body: "View dự kiến của creator đã duyệt so với KPI của campaign — biết ngay còn thiếu bao nhiêu." },
+    { since: "1.4.0", perm: "price", sel: "[data-tour=budget]", title: "Cân ngân sách", body: "Tổng giá của creator đã duyệt và ứng viên so với ngân sách campaign, còn lại bao nhiêu và CPV ước tính. Vượt thì thanh chuyển đỏ và ghi rõ vượt mấy đồng. Ai chưa có giá được đếm riêng." },
     { since: "1.4.0", sel: "[data-tour=comment-kol]", title: "Trao đổi về từng creator", body: "Bấm để hỏi hoặc góp ý riêng về creator này. Số trong ngoặc là số bình luận đã có; khung Trao đổi cuối trang gom lại tất cả." },
     { perm: "edit", sel: "[data-commit], [data-act=commit-all]", title: "Duyệt ứng viên", body: "Bấm Duyệt để chuyển creator sang bước Liên hệ. Có thể duyệt từng người hoặc cả danh sách." },
     { since: "1.4.0", perm: "edit", sel: "[data-tour=reject]", title: "Loại kèm lý do", body: "Creator không hợp thì bấm Loại và chọn lý do. Cả nhóm thấy lý do nên không đề xuất lại nhầm. Ở bước Liên hệ cũng có nút này." },

@@ -12,7 +12,8 @@ import { post } from "../ai/copilot.js";
 import { refresh } from "../core/router.js";
 import { rejectBtn } from "./rejection.js";
 import { commentBtn } from "./comments.js";
-import { avatar, plat, tierBadge, relBadge, repBadge, stars, money, trend, creatorCell, brandChips, pageHead, emptyState, emptyArt, perfOf } from "../core/parts.js";
+import { budgetOf, priceOf, sumKnown } from "../core/budget.js";
+import { avatar, plat, redacted, tierBadge, relBadge, repBadge, stars, money, trend, creatorCell, brandChips, pageHead, emptyState, emptyArt, perfOf } from "../core/parts.js";
 
 let root = null, clientBrand = "";
 
@@ -21,7 +22,13 @@ let root = null, clientBrand = "";
 const chOf = (x) => (x.rate && x.c.channels[x.rate.platform]) || heroCh(x.c);
 const items = () => state.shortlist.map((it) => ({ ...it, c: getCreator(it.id) })).filter((x) => x.c).map((x) => ({ ...x, rate: x.c.rates[x.rateIdx] || x.c.rates[0] || null }))
   .map((x) => ({ ...x, views: chOf(x).avgViews.value, perf: perfOf(x.c, bookingsOf(x.c.id)) }));
-const totals = (list) => ({ n: list.length, reach: list.reduce((s, x) => s + heroCh(x.c).followers.value, 0), cost: list.reduce((s, x) => s + (x.rate ? x.rate.amount : 0), 0), views: list.reduce((s, x) => s + x.views, 0) });
+const priceCand = (x) => priceOf(null, x.rate).amount;
+// Thiếu giá / thiếu view: cost, views = tổng phần đã có (null nếu chưa ai có), noPrice / noViews = số người thiếu.
+function totals(list) {
+  const cost = sumKnown(list.map(priceCand)), views = sumKnown(list.map((x) => x.views));
+  return { n: list.length, reach: list.reduce((s, x) => s + heroCh(x.c).followers.value, 0), cost: cost.sum, noPrice: cost.missing, views: views.sum, noViews: views.missing };
+}
+const lack = (n, what) => (n ? ` · ${n} creator chưa có ${what}` : "");
 const conflicts = (c) => (clientBrand ? c.brands.filter((b) => competitorsOf(clientBrand).includes(b)) : []);
 
 /** Vẽ panel "Ứng viên" của campaign đang làm vào el. p.view = "compare" | (mặc định) danh sách; p.export = mở hộp thoại xuất. */
@@ -74,19 +81,19 @@ function commit(ids) {
   toast("Đã duyệt", `${names.join(", ")} → ${proj.name} · theo dõi ở tab Liên hệ`);
 }
 
-const rateSelect = (x) => (!x.c.rates.length ? `<span class="faint">Chưa có giá</span>`
+const rateSelect = (x) => (!can("price") ? redacted() : !x.c.rates.length ? `<span class="faint">Chưa có giá</span>`
   : `<select class="select" data-rate="${x.c.id}" aria-label="SOW cho ${esc(x.c.name)}" ${can("edit") ? "" : "disabled"}>${x.c.rates.map((r, i) => `<option value="${i}" ${i === x.rateIdx ? "selected" : ""}>${PLATFORMS[r.platform].label} · ${esc(r.sow)}</option>`).join("")}</select>`);
 
 function listHtml(list) {
   const t = totals(list), proj = activeList();
-  const cpv = t.views ? t.cost / t.views : 0;
+  const cpv = budgetOf(list.map((x) => ({ ...priceOf(null, x.rate), views: x.views })), null).cpv;
   // So với KPI: view của creator ĐÃ DUYỆT + view của ứng viên đang xem = "nếu duyệt hết" (khớp số ở đầu trang Campaign).
-  const approved = proj.entries.map((e) => getCreator(e.id)).filter(Boolean).reduce((s, c) => s + heroCh(c).avgViews.value, 0);
-  const pct = proj.kpiViews ? Math.round(((approved + t.views) / proj.kpiViews) * 100) : null;
+  const reached = (t.views || 0) + (sumKnown(proj.entries.map((e) => getCreator(e.id)).filter(Boolean).map((c) => heroCh(c).avgViews.value)).sum || 0);
+  const pct = proj.kpiViews ? Math.round((reached / proj.kpiViews) * 100) : null;
   return `<div class="kpi-row">
-    <div class="kpi"><div class="kpi-label">View dự kiến của ứng viên</div><div class="kpi-value num">${fmtNum(t.views)}</div><div class="kpi-sub">${pct != null ? `Nếu duyệt hết: ${pct}% KPI ${fmtNum(proj.kpiViews)}${pct < 100 ? ` · còn thiếu ${fmtNum(proj.kpiViews - approved - t.views)}` : " · đạt KPI"}` : "Campaign chưa đặt KPI view"}</div></div>
-    <div class="kpi"><div class="kpi-label">Tổng chi phí dự kiến</div><div class="kpi-value">${money(t.cost)}</div><div class="kpi-sub">${money(t.cost, true)} · theo Current Rate, chưa thương lượng</div></div>
-    <div class="kpi"><div class="kpi-label">CPV dự kiến</div><div class="kpi-value">${can("price") ? (cpv ? `~${Math.round(cpv)} ₫` : "—") : money(0)}</div><div class="kpi-sub">chi phí ÷ view dự kiến</div></div>
+    <div class="kpi"><div class="kpi-label">View dự kiến của ứng viên</div><div class="kpi-value num">${t.views == null ? "Chưa có" : fmtNum(t.views)}</div><div class="kpi-sub">${pct != null ? `Nếu duyệt hết: ${pct}% KPI ${fmtNum(proj.kpiViews)}${pct < 100 ? ` · còn thiếu ${fmtNum(proj.kpiViews - reached)}` : " · đạt KPI"}` : "Campaign chưa đặt KPI view"}${lack(t.noViews, "view")}</div></div>
+    <div class="kpi"><div class="kpi-label">Tổng chi phí dự kiến</div><div class="kpi-value">${can("price") && t.cost == null ? "Chưa có" : money(t.cost)}</div><div class="kpi-sub">${can("price") ? `Giá tham khảo trên Sheet, chưa thương lượng${lack(t.noPrice, "giá")}` : "Vai trò của bạn không xem được giá"}</div></div>
+    <div class="kpi"><div class="kpi-label">CPV dự kiến</div><div class="kpi-value">${can("price") ? (cpv != null ? `~${Math.round(cpv)} ₫` : "Chưa có") : money(0)}</div><div class="kpi-sub">giá chia cho view, chỉ tính creator có đủ hai số</div></div>
     <div class="kpi"><div class="kpi-label">Tổng reach (hero platform)</div><div class="kpi-value">${fmtNum(t.reach)}</div><div class="kpi-sub">${t.n} creator</div></div>
   </div>
   <div class="dt-wrap"><table class="dt">
@@ -97,11 +104,11 @@ function listHtml(list) {
       <td data-label="Hero platform"><span class="row" style="gap:6px">${plat(x.c.hero)} <strong class="num">${fmtNum(heroCh(x.c).followers.value)}</strong></span><span class="dt-sub">ER ${fmtPct(heroCh(x.c).er.value)}</span></td>
       <td data-label="SOW đề xuất" class="t-full">${rateSelect(x)}</td>
       <td data-label="Performance (view TB)" class="t-right"><strong class="num">${fmtNum(x.views)}</strong><span class="dt-sub">${x.perf.n ? `Branded qua Markus: ${fmtNum(x.perf.brandedViews)} · ${x.perf.n} bài` : `${PLATFORMS[chOf(x) === heroCh(x.c) ? x.c.hero : x.rate.platform].label} · chưa book qua Markus`}</span></td>
-      <td data-label="Đơn giá" class="t-right"><strong>${x.rate ? money(x.rate.amount, true) : "—"}</strong></td>
+      <td data-label="Đơn giá" class="t-right"><strong>${!can("price") ? money(0) : priceCand(x) == null ? "Chưa có" : money(priceCand(x), true)}</strong></td>
       <td data-label="Quan hệ">${relBadge(x.c.rel.status)}<span class="dt-sub">${stars(x.c.rel.score)}</span></td>
       <td class="t-full"><span class="row" style="gap:4px;flex-wrap:nowrap">${can("edit") ? `<button class="btn btn-sm" type="button" data-commit="${x.c.id}" title="Duyệt ${esc(x.c.name)}: chuyển sang bước Liên hệ của ${esc(proj.name)}">${icon("check", 14)} Duyệt</button>${rejectBtn(x.c)}<button class="btn btn-ghost btn-icon btn-sm" type="button" data-rm="${x.c.id}" aria-label="Bỏ ${esc(x.c.name)} khỏi ứng viên" title="Bỏ (thêm nhầm): không ghi vào “Đã loại”">${icon("xmark", 16)}</button>` : ""}</span></td>
     </tr></tbody>`).join("")}
-    <tfoot><tr><td colspan="4"><strong>Tổng ${t.n} creator</strong></td><td class="t-right"><strong class="num">${fmtNum(t.views)}</strong></td><td class="t-right"><strong>${money(t.cost, true)}</strong></td><td colspan="2"></td></tr></tfoot>
+    <tfoot><tr><td colspan="4"><strong>Tổng ${t.n} creator</strong></td><td class="t-right"><strong class="num">${t.views == null ? "Chưa có" : fmtNum(t.views)}</strong></td><td class="t-right"><strong>${can("price") && t.cost == null ? "Chưa có" : money(t.cost, true)}</strong></td><td colspan="2"></td></tr></tfoot>
   </table></div>
   <p class="faint">Performance = view trung bình của kênh ứng với SOW đã chọn. Creator từng book qua Markus có thêm view thực tế của bài branded.${can("edit") ? ` Cần tạo booking ngay? <button class="link" type="button" data-act="book">Tạo booking cho các ứng viên này</button>.` : ""}</p>`;
 }
@@ -164,10 +171,10 @@ function openExport() {
         ${list.map((x) => `<tbody><tr><td class="t-main"><strong>${esc(x.c.name)}</strong><span class="dt-sub">${esc(x.c.handle)} · ${esc(x.c.tier)}</span></td>
           <td data-label="Nền tảng · SOW">${x.rate ? `<span class="row" style="gap:6px">${plat(x.rate.platform, 18)} ${PLATFORMS[x.rate.platform].label} · ${esc(x.rate.sow)}</span>` : "—"}</td>
           <td class="t-right" data-label="Follower">${fmtNum(heroCh(x.c).followers.value)}</td>
-          <td class="t-right" data-label="Đơn giá"><strong>${x.rate ? fmtVnd(x.rate.amount, true) : "Chưa có giá"}</strong></td></tr></tbody>`).join("")}
+          <td class="t-right" data-label="Đơn giá"><strong>${priceCand(x) == null ? "Chưa có giá" : fmtVnd(priceCand(x), true)}</strong></td></tr></tbody>`).join("")}
       </table></div>
       <div class="row"><span class="muted">${t.n} creator · reach ${fmtNum(t.reach)}</span><span class="spacer"></span><strong style="font-size:var(--fs-lg)">Tổng: ${fmtVnd(t.cost, true)}</strong></div>
-      ${list.some((x) => !x.rate) ? `<div class="banner banner-warning">${icon("alert", 16)}<div>Có creator chưa có giá — dòng đó sẽ để trống trong file.</div></div>` : ""}
+      ${t.noPrice ? `<div class="banner banner-warning">${icon("alert", 16)}<div>Có creator chưa có giá — dòng đó sẽ để trống trong file.</div></div>` : ""}
     </div>`,
     footer: `<button class="btn" type="button" id="q-copy">${icon("copy", 16)} Sao chép bảng</button><span class="spacer"></span><button class="btn" data-close type="button">Đóng</button><button class="btn btn-primary" type="button" id="q-csv">${icon("download", 16)} Tải file CSV</button>`,
   });
@@ -178,7 +185,7 @@ function openExport() {
     ["", $("#q-note", o.el).value],
   ];
   $("#q-csv", o.el).addEventListener("click", () => {
-    const csv = rows().map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const csv = rows().map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
     downloadFile(($("#q-name", o.el).value.trim() || "bao-gia") + ".csv", csv);
     toast("Đã xuất báo giá", `${t.n} creator · ${fmtVnd(t.cost, true)}`);
   });

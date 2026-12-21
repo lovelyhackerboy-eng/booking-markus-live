@@ -629,3 +629,12 @@ a.chan-item:hover .num { text-decoration: underline; }
   .pager .spacer { display: none; }
   .pager > span:first-child { flex-basis: 100%; }
 }
+
+/* ---------- views/budget.js: thanh ngân sách ---------- */
+.budget-bar.is-over { border-color: var(--danger); }
+.budget-over { display: inline-flex; align-items: center; gap: 4px; color: var(--danger-ink); font-weight: var(--fw-medium); }
+.budget-bar.is-over > div:nth-child(2) > strong { color: var(--danger-ink); }
+.budget-gap { display: flex; align-items: flex-start; gap: 4px; font-size: var(--fs-xs); color: var(--warning-ink); }
+.budget-gap .ico { flex: none; margin-top: 2px; }
+.budget-bar .btn { align-self: flex-start; min-height: 36px; }
+@media (max-width: 480px) { .budget-bar { grid-template-columns: minmax(0, 1fr); } }

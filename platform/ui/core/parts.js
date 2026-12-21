@@ -181,7 +181,8 @@ export function perfOf(c, bookings) {
   const er = done.length ? +(done.reduce((s, b) => s + b.perf.er, 0) / done.length).toFixed(1) : null;
   return { avgViews: c.channels[c.hero].avgViews.value, brandedViews, cpv, er, n: done.length };
 }
-export const benchRate = (c) => { const r = rateFor(c); return r ? `${money(r.amount)}<span class="dt-sub">${esc(r.sow)}</span>` : `<span class="faint">Chưa có giá</span>`; };
+// Không có quyền xem giá thì máy chủ không gửi giá: nói "ẩn", đừng nói "chưa có".
+export const benchRate = (c) => { if (!can("price")) return redacted(); const r = rateFor(c); return r ? `${money(r.amount)}<span class="dt-sub">${esc(r.sow)}</span>` : `<span class="faint">Chưa có giá</span>`; };
 
 export function pageHead(title, sub, actions = "") {
   return `<div class="page-head"><div><h1>${esc(title)}</h1><p>${sub}</p></div><div class="page-actions">${actions}</div></div>`;

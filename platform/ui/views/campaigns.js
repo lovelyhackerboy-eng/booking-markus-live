@@ -19,15 +19,19 @@ import * as tracking from "./tracking.js";
 import * as reports from "./reports.js";
 import { rejectedSection, wireRejections } from "./rejection.js";
 import { commentsJump, wireComments } from "./comments.js";
+import { budgetBar } from "./budget.js";
+import { sumKnown } from "../core/budget.js";
 
 let root = null, scope = "all", ownerF = "", statusF = ""; // bộ lọc màn tổng
 
-const viewsOf = (ids) => ids.map(getCreator).filter(Boolean).reduce((s, c) => s + c.channels[c.hero].avgViews.value, 0);
+const viewsOf = (ids) => sumKnown(ids.map(getCreator).filter(Boolean).map((c) => c.channels[c.hero].avgViews.value));
+/** "120K view dự kiến", kèm số creator chưa có view; chưa ai có thì nói chưa có, không ghi 0. */
+const viewText = ({ sum, missing }, n) => (!n ? "chưa có creator" : sum == null ? "chưa creator nào có số view" : `${fmtNum(sum)} view dự kiến${missing ? `, ${missing} creator chưa có view` : ""}`);
 function stats(l) {
   const cand = shortlistOf(l.id).map((x) => x.id), ent = l.entries.map((e) => e.id);
   return { cand: cand.length, candViews: viewsOf(cand), ent: ent.length, views: viewsOf(ent), booked: l.entries.filter((e) => e.stage === finalStep(l)).length };
 }
-const pct = (v, kpi) => (kpi ? Math.round((v / kpi) * 100) : null);
+const pct = ({ sum }, kpi) => (kpi ? Math.round(((sum || 0) / kpi) * 100) : null);
 const barCls = (p) => (p == null ? "" : p >= 100 ? "bar-success" : p >= 60 ? "" : "bar-warning");
 const isMember = (l) => (l.members || []).includes(me());
 const roleTag = (l) => (isMine(l) ? `<span class="badge badge-primary">Bạn phụ trách</span>` : isMember(l) ? `<span class="badge">Bạn được mời</span>` : "");
@@ -83,7 +87,7 @@ function card(l) {
     <span class="dt-sub">${l.brand ? "Brand " + esc(l.brand) + " · " : ""}${people(l)} ${roleTag(l)}</span>
     ${period(l) ? `<span class="dt-sub">${icon("calendar", 12)} ${period(l)}</span>` : ""}
     <span class="camp-steps"><span><strong class="num">${s.cand}</strong> ứng viên</span><span aria-hidden="true">→</span><span><strong class="num">${s.ent}</strong> đang liên hệ</span><span aria-hidden="true">→</span><span><strong class="num">${s.booked}</strong> chốt booking</span></span>
-    ${l.kpiViews ? `<span class="bar ${barCls(k)}"><i style="width:${Math.min(100, k)}%"></i></span><span class="dt-sub">View dự kiến (đã duyệt) ${fmtNum(s.views)} / KPI ${fmtNum(l.kpiViews)} · ${k}%</span>` : `<span class="dt-sub">Chưa đặt KPI view</span>`}
+    ${l.kpiViews ? `<span class="bar ${barCls(k)}"><i style="width:${Math.min(100, k)}%"></i></span><span class="dt-sub">Đã duyệt: ${viewText(s.views, s.ent)} / KPI ${fmtNum(l.kpiViews)} · ${k}%</span>` : `<span class="dt-sub">Chưa đặt KPI view</span>`}
   </a>${canDeleteList(l) ? `<button class="btn btn-ghost btn-icon btn-sm camp-del" type="button" data-del="${l.id}" aria-label="Xoá campaign ${esc(l.name)}" title="Xoá campaign (dữ liệu được giữ lại)" data-tour="camp-delete">${icon("trash", 16)}</button>` : ""}</div>`;
 }
 
@@ -108,10 +112,11 @@ function renderDetail(el, p) {
        ${can("edit") ? `<button class="btn" type="button" data-act="settings" data-tour="camp-settings">${icon("sliders", 16)} Cài đặt</button>` : ""}`)}
     ${lifecycle(l, s)}
     <div class="card card-pad project-bar">
-      <div><span class="faint">KPI view mục tiêu</span><strong class="num">${l.kpiViews ? fmtNum(l.kpiViews) : "Chưa đặt"}</strong>${l.kpiViews ? `<span class="bar ${barCls(k)}"><i style="width:${Math.min(100, k)}%"></i></span><span class="dt-sub">Đã duyệt đạt ${k}% (${fmtNum(s.views)} view dự kiến)</span>` : ""}</div>
-      <div><span class="faint">1 · Ứng viên</span><strong class="num">${s.cand} creator</strong><span class="dt-sub">Nếu duyệt hết: +${fmtNum(s.candViews)} view</span></div>
+      <div><span class="faint">KPI view mục tiêu</span><strong class="num">${l.kpiViews ? fmtNum(l.kpiViews) : "Chưa đặt"}</strong>${l.kpiViews ? `<span class="bar ${barCls(k)}"><i style="width:${Math.min(100, k)}%"></i></span><span class="dt-sub">Đã duyệt đạt ${k}% (${viewText(s.views, s.ent)})</span>` : ""}</div>
+      <div><span class="faint">1 · Ứng viên</span><strong class="num">${s.cand} creator</strong><span class="dt-sub">${s.cand ? `Nếu duyệt hết: thêm ${viewText(s.candViews, s.cand)}` : "Chọn creator ở Khám phá"}</span></div>
       <div><span class="faint">2 · Liên hệ</span><strong class="num">${s.ent} creator</strong><span class="dt-sub">${s.booked} đã chốt booking</span></div>
     </div>
+    ${budgetBar(l)}
     <div class="camp-tabs">
       <div class="segmented" role="group" aria-label="Bước của campaign">
         <button type="button" data-step="ung-vien" aria-pressed="${tab === "ung-vien"}">1 · Ứng viên <span class="badge ${s.cand ? "badge-primary" : ""}">${s.cand}</span></button>

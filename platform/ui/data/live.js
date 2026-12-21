@@ -135,7 +135,7 @@ export function toList(c) {
     startDate: c.startDate || null, endDate: c.endDate || null, doneAt: c.doneAt || null,
     autoTrack: !!c.autoTrack, trackFrom: c.trackFrom || null, trackTo: c.trackTo || null,
     steps: c.steps && c.steps.length ? c.steps : DEFAULT_STEPS,
-    entries: (c.entries || []).map((e) => ({ id: e.creatorId, stage: e.stage, position: e.position || 0, addedAt: e.addedAt })),
+    entries: (c.entries || []).map((e) => ({ id: e.creatorId, stage: e.stage, position: e.position || 0, addedAt: e.addedAt, quotedAmount: e.quotedAmount ?? null, closedAmount: e.closedAmount ?? null })), // giá báo / giá chốt: có khi API trả (A3), dùng ở core/budget.js
     candidates: c.candidates || [],
     rejected: (c.rejected || []).map((r) => ({ id: r.creatorId, reason: r.reason, by: r.by || "", at: r.at })), // server chỉ gửi cho vai trò sửa được campaign
     createdAt: c.createdAt || null,

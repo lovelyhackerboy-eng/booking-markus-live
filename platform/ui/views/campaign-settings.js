@@ -72,6 +72,7 @@ export function openCampaignSettings(listId, focus = "") {
       ${keep.length ? "" : `<p class="field-hint">Giữ lại ít nhất một bước cũ để nhận creator, hoặc lưu bước mới trước.</p>`}`;
   }
   if (focus === "steps") $("#cs-steps-box", o.el).scrollIntoView({ block: "start" });
+  if (focus === "budget") $("#cs-budget", o.el)?.focus();
   if (focus === "track") $("#cs-track-box", o.el).scrollIntoView({ block: "start" });
 
   delegate(o.el, "input", "[data-label]", (e, inp) => { steps[+inp.dataset.label].label = inp.value; });

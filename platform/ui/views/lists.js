@@ -19,6 +19,7 @@ import { post, postZaloDraft } from "../ai/copilot.js";
 import { refresh } from "../core/router.js";
 import { rejectBtn, addChecked } from "./rejection.js";
 import { commentBtn } from "./comments.js";
+import { priceOf, sumKnown } from "../core/budget.js";
 
 let root = null, q = "", stageFilter = "", lastList = "";
 const selected = new Set();
@@ -67,7 +68,7 @@ function kbCard(list, c, e) {
   const r = rateFor(c);
   return `<article class="kb-card" data-card="${c.id}" ${can("edit") ? 'draggable="true" tabindex="0"' : ""} aria-label="${esc(c.name)} — ${esc(stepLabel(list, e.stage))}">
     <div class="kb-card-top">${creatorCell(c, `${c.tier} · ${c.region || c.type}`)}</div>
-    <div class="kb-card-meta">${plat(c.hero, 16)} <span class="cell-clip">${esc(c.handle)}</span><span class="spacer"></span>${r ? money(r.amount) : `<span class="faint">Chưa có giá</span>`}</div>
+    <div class="kb-card-meta">${plat(c.hero, 16)} <span class="cell-clip">${esc(c.handle)}</span><span class="spacer"></span>${r || !can("price") ? money(r?.amount) : `<span class="faint">Chưa có giá</span>`}</div>
     <div class="kb-card-foot">${can("edit") ? stagePill(c, e) : ""}<span class="faint">${relTime(e.addedAt)}</span><span class="kb-acts">${commentBtn(c, list.id)}${rejectBtn(c)}</span></div>
   </article>`;
 }
@@ -148,7 +149,7 @@ export function render(el) {
   const shown = rows(list);
   [...selected].forEach((id) => { if (!shown.some((x) => x.c.id === id)) selected.delete(id); });
   const cols = COLS.filter((col) => state.listCols.includes(col.id));
-  const total = shown.reduce((s, x) => s + (rateFor(x.c)?.amount || 0), 0);
+  const total = sumKnown(shown.map((x) => priceOf(x.e, rateFor(x.c)).amount));
   const board = (state.contactView || "board") === "board";
 
   root.innerHTML = `
@@ -181,7 +182,7 @@ export function render(el) {
         ${cols.map((col) => `<td data-label="${col.label}" class="${col.right ? "t-right" : ""}">${col.cell(c, e)}</td>`).join("")}
         <td class="t-full">${can("edit") ? `<span class="row" style="gap:4px;flex-wrap:nowrap">${rejectBtn(c)}<button class="btn btn-ghost btn-icon btn-sm" type="button" data-remove="${c.id}" aria-label="Bỏ ${esc(c.name)} khỏi campaign" title="Bỏ (thêm nhầm): không ghi vào “Đã loại”">${icon("xmark", 14)}</button></span>` : ""}</td>
       </tr></tbody>`).join("")}
-      <tfoot><tr><td></td><td><strong>Tổng ${shown.length} creator</strong></td>${cols.map((col) => `<td class="${col.right ? "t-right" : ""}">${col.id === "rate" ? `<strong>${money(total)}</strong>` : ""}</td>`).join("")}<td></td></tr></tfoot>
+      <tfoot><tr><td></td><td><strong>Tổng ${shown.length} creator</strong></td>${cols.map((col) => `<td class="${col.right ? "t-right" : ""}">${col.id === "rate" ? `<strong>${can("price") && total.sum == null ? "Chưa có" : money(total.sum)}</strong>${can("price") && total.missing ? `<span class="dt-sub">${total.missing} người chưa có giá</span>` : ""}` : ""}</td>`).join("")}<td></td></tr></tfoot>
     </table></div>`
     : emptyState(all.length ? "search" : "list", all.length ? "Không có creator khớp bộ lọc" : "Chưa duyệt creator nào", all.length ? "Bỏ bớt điều kiện lọc ở trên." : "Ở tab Ứng viên, bấm “Duyệt” trên creator; creator đã duyệt hiện ở đây để theo dõi liên hệ tới khi chốt booking.", `<a class="btn btn-primary" href="${campaignHash("ung-vien")}">${icon("list", 16)} Tới tab Ứng viên</a>`)}`;
 
