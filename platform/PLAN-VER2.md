@@ -372,19 +372,19 @@ Mỗi bản deploy:
 
 | Mã | Người | Release | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|---|---|
-| T0 | Đp | — | ☐ | | |
+| T0 | Đp | — | ☑ | — | 131 test xanh trên máy; SSH trả `ok` (thử 22/12) |
 | A0 | DA | — | ☐ | | |
-| A1 | Đp | 21/12 | ☐ | | |
+| A1 | Đp | 21/12 | ☑ | `8a04da6` | Chưa deploy |
 | A3 | DA | 21/12 | ☐ | | |
-| A2 | Đp | 21/12 | ☐ | | |
+| A2 | Đp | 21/12 | ☑ | `5616d13` | Chưa deploy. Migration 0009 |
 | A9.1 | DA | 21/12 | ☐ | | |
 | A8 | DA | 21/12 | ☐ | | |
-| A4 | Đp | 21/12 | ☐ | | |
-| A5.1 | Đp | 21/12 | ☐ | | |
+| A4 | Đp | 21/12 | ☑ | `a533073` | Chưa deploy. Đang tính theo giá tham khảo trên Sheet; có giá báo / giá chốt (A3) trong `entries` thì tự dùng |
+| A5.1 | Đp | 21/12 | ☑ | `ff664fe` | Chưa deploy |
 | QA + R1 v1.4.0 | Đp + DA | 21/12 | ☐ | | |
-| A7 | Đp | 28/12 | ☐ | | |
+| A7 | Đp | 28/12 | ☑ | `a4d386a` | Chưa deploy. Migration 0010. Gắn @tên chỉ tô nổi, chưa gửi thông báo |
 | A6 | DA + Đp | 28/12 | ☐ | | |
-| A5.2 | Đp | 28/12 | ☐ | | |
+| A5.2 | Đp | 28/12 | ☑ | `ee5a5ba` | Chưa deploy. Excel + trang in PDF; giá mặc định tắt, chờ giá bán của A8 |
 | A9.2 | DA | 28/12 | ☐ | | |
 | A10 | Booking (+ Đp) | 28/12 | ☐ | | |
 | R2 v1.5.0 | Đp | 28/12 | ☐ | | |
