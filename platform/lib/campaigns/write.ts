@@ -138,7 +138,7 @@ export async function applyCampaignOp(actor: Actor, id: string, op: CampaignOp):
     case "addCandidate":
       await assertCreators([op.creatorId]);
       await db().transaction(async (tx) => {
-        await guardRejected(tx, id, [op.creatorId], op.confirmRejected);
+        await guardRejected(tx, id, [op.creatorId], op.confirmRejected, { actor, campaign: c });
         await tx
           .insert(campaignCandidates)
           .values({ campaignId: id, creatorId: op.creatorId, sow: op.sow ?? null, addedBy: actor.email, addedAt: now })
@@ -175,7 +175,7 @@ export async function applyCampaignOp(actor: Actor, id: string, op: CampaignOp):
       await assertCreators([op.creatorId]);
       const first = firstStep(await stepsFor(id));
       await db().transaction(async (tx) => {
-        await guardRejected(tx, id, [op.creatorId], op.confirmRejected);
+        await guardRejected(tx, id, [op.creatorId], op.confirmRejected, { actor, campaign: c });
         await tx
           .insert(campaignEntries)
           .values({ campaignId: id, creatorId: op.creatorId, stage: first, addedAt: now, updatedAt: now })

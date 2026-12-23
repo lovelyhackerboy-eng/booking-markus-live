@@ -218,8 +218,15 @@ export async function start(ids, { onlyAfter } = {}) {
   const cps = CHECKPOINTS.filter((c) => ids.includes(c.id));
   if (!cps.length) return;
   // last tính sau khi bỏ bước không hợp quyền: bước cuối chỉ dành cho vai trò khác thì chặng vẫn được tính là xong.
-  const all = cps.flatMap((c) => c.steps.filter((s) => !s.perm || can(s.perm)).map((s, k, xs) => ({ ...s, cpId: c.id, cpTitle: c.title, last: k === xs.length - 1 })))
-    .filter((s) => (!onlyAfter || newer(s.since || CHECKPOINTS.find((c) => c.id === s.cpId).since || "0", onlyAfter)));
+  // "Xem phần mới" (onlyAfter) bỏ các bước cũ; bước mới không có hash riêng thì mượn màn của bước trước nó trong chặng,
+  // nếu không show() sẽ bỏ qua bước đó khi người dùng đang ở màn khác.
+  const all = cps.flatMap((c) => {
+    let screen;
+    return c.steps.filter((s) => !s.perm || can(s.perm)).map((s, k, xs) => {
+      if (s.hash) screen = s.hash;
+      return { ...s, hash: s.hash || (onlyAfter ? screen : undefined), cpId: c.id, cpTitle: c.title, last: k === xs.length - 1 };
+    });
+  }).filter((s) => (!onlyAfter || newer(s.since || CHECKPOINTS.find((c) => c.id === s.cpId).since || "0", onlyAfter)));
   if (!all.length) return;
   closePanel();
   const back = location.hash;

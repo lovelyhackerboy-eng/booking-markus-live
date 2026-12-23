@@ -15,14 +15,20 @@ type Tx = Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0];
 const lock = (tx: Tx, campaignId: string) => tx.select({ id: campaigns.id }).from(campaigns).where(eq(campaigns.id, campaignId)).for("update");
 
 /** Every path that adds a creator to a campaign calls this first. Rejected creators → 409 `rejected_creator`, unless the
- *  user confirmed bringing them back (then the rejection is removed in the same transaction). */
-export async function guardRejected(tx: Tx, campaignId: string, creatorIds: string[], confirmed = false) {
+ *  user confirmed bringing them back: then the rejection is removed in the same transaction and, like `unrejectCreator`,
+ *  the old reason and who rejected stay in the audit log and the creator's notes (`by` = who confirmed, which campaign). */
+export async function guardRejected(tx: Tx, campaignId: string, creatorIds: string[], confirmed = false, by?: { actor: Actor; campaign: Campaign }) {
   await lock(tx, campaignId);
   const hit = and(eq(campaignRejections.campaignId, campaignId), inArray(campaignRejections.creatorId, creatorIds));
-  const rows = await tx.select({ id: campaignRejections.creatorId }).from(campaignRejections).where(hit);
+  const rows = await tx.select().from(campaignRejections).where(hit);
   if (!rows.length) return;
   if (!confirmed) fail(409, "rejected_creator");
   await tx.delete(campaignRejections).where(hit);
+  if (!by) return;
+  const now = new Date();
+  for (const r of rows) {
+    await finish(tx, by.actor, by.campaign, "unreject", r.creatorId, `Thêm lại vào campaign “${by.campaign.name}” dù đã loại trước đó.`, now, { creatorId: r.creatorId, readded: true }, r);
+  }
 }
 
 export async function rejectCreator(actor: Actor, c: Campaign, creatorId: string, reason: string) {

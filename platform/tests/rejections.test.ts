@@ -156,6 +156,10 @@ describe.skipIf(!TEST_DB)("campaign rejections (Đã loại)", () => {
     r = await op({ op: "addEntry", creatorId: "CR-0004", confirmRejected: true });
     expect(where(r.json.campaign)).toMatchObject({ entries: ["CR-0004"], rejected: [] });
     expect((await lastAudit("campaign.addEntry")).after).toContain('"confirmRejected":true');
+    // Bringing a rejected creator back keeps who rejected and why in the audit log (as "Đưa lại" does).
+    const back = await lastAudit("campaign.unreject");
+    expect(back.after).toContain('"readded":true');
+    expect(back.before).toContain('"reason"');
   });
 
   it("rejecting in one campaign does not touch another", async () => {
