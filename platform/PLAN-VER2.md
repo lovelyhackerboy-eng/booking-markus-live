@@ -8,6 +8,78 @@
 
 ---
 
+## ⚡ Cập nhật 23/12/2026: đọc mục này trước
+
+### Tình hình thực tế
+- **Chưa có commit nào sau 16/12**, kể cả trên fork / `v2` hay repo gốc. Production vẫn là **v1.3.0**. Bản dự kiến 21/12 **chưa ra**.
+- Đp mới xác nhận đã nhận việc ("Dạ oke anh", 16/12), chưa báo tiến độ.
+- Đã hứa Uyên cho test **khoảng 23–24/12** (tin 21/12). Uyên muốn **test 1–2 lần trước khi cho team nội bộ dùng**.
+
+### Câu trả lời từ buổi họp 16/12
+**Nguồn:** file "Meeting Recap 16.12.26" của Uyên. Link nằm trong nhóm chat "Booking tools chiến Markus" (tin 17/12). **Không chép link hay mã file Google Drive vào repo:** các file này mở bằng link và chứa giá thật.
+
+Phần này **thay thế mặc định** ở mục 5 cho các câu đã trả lời.
+
+| Q | Trả lời | Ảnh hưởng tới task |
+|---|---|---|
+| UI | **Tạm hoãn** làm lại giao diện; xem lại sau khi xong tính năng và layout theo feedback | A1 chỉ **sửa lỗi** (vỡ thanh trên cùng, chỗ dính nhau). Không đổi màu / phong cách lúc này |
+| Q1 | Có **mẫu báo giá** (Google Sheet, link trong file recap). "Để team tham khảo, có thể đề xuất cách sắp xếp tốt hơn"; mục tiêu là chuẩn hoá quy trình và mẫu | A8 xuất theo cột của mẫu này |
+| Q2 | **Không markup chung.** Có **giá bán gợi ý** dựa trên **dữ liệu lịch sử**, Booking vẫn sửa được. Mục tiêu: cùng khách, cùng phạm vi công việc thì giá không chênh nhiều; nếu được thì gợi ý **vendor giá tốt hơn** để tối ưu biên lợi nhuận | A8: bỏ `markup_pct`; thêm **giá gợi ý** (trung vị giá đã chốt của KOL theo nền tảng + phạm vi công việc trong lịch sử, sau đó mới tới rate card). Hiện "Giá lần trước cho khách này" nếu có |
+| Q3 | (Không trả lời riêng) | Media / freelancer: **nhập tay** từng dòng (như mặc định) |
+| Q5 | **Trường bắt buộc:** brand và sản phẩm; mục tiêu; KPI (tổng campaign + từng KOL); khách hàng mục tiêu; thông điệp chính; nền tảng và định dạng; ngày lên bài; phạm vi công việc (SOW); tier KOL; mảng nội dung (content angle); tone & style. **Không bắt buộc:** tham khảo (bài mẫu, moodboard), yêu cầu riêng theo ngành hàng (thực phẩm, sức khoẻ, tài chính, trẻ em) | A6 dùng đúng danh sách này |
+| Q6 | 2 brief mẫu có trong file recap (brief gửi KOL để check giá; brief khách gửi Booking) | A6: mẫu brief lấy từ đây, **bỏ tên khách / sản phẩm thật** khi đưa vào app |
+| Q7 | **Excel hoặc PDF.** BD được xem giá, nhưng **gửi khách có hiện giá hay không là do BD chọn** (giá chưa rõ phạm vi công việc thì rủi ro) | A5: xuất Excel / PDF, có ô **"Hiện giá"** (mặc định tắt) |
+| Q8 | **BD được xem giá mua: Có.** BD "coi được hết" | A9: BD có `priceBuy` + `priceSell` (xem bảng ở A9) |
+| Q10 | Uyên gom báo giá / dữ liệu vào một **folder Drive "Tổng hợp báo giá"** (link trong file recap), **vẫn đang bổ sung**. **Team product nhập** từ đó. Crawl tự động: **anh Duy bàn chi phí với anh Huy** | A10 thành việc của team product (xem L1-10) |
+| Q11 | "Đã chốt" = **khách đã xác nhận**, nên **tạo booking với KOL đó** | Đưa phần tự tạo booking (trước ở B2) vào **A3** |
+
+**Việc Uyên yêu cầu (recap):**
+- Anh Duy báo **phần nào vào bản cập nhật cuối tháng 12**.
+- Báo **timeline cho đợt test tiếp theo**.
+
+### Kế hoạch làm "một lượt" → bản test V3
+Gom tất cả việc còn lại của đợt A thành **một lượt**:
+- Đưa lên bản test riêng **`/v3`** để Uyên test 1–2 vòng.
+- Đạt thì đưa cùng code lên `/v2` (production).
+
+| Mã | Việc | Ghi chú |
+|---|---|---|
+| **L1-0** | **Dựng bản test `/v3`** (mục dưới) | Cần anh DA đồng ý thao tác trên host |
+| L1-1 | A1: **chỉ sửa lỗi** giao diện (thanh trên cùng, các chỗ dính nhau) | UI tạm hoãn phần làm mới |
+| L1-2 | A2: trạng thái **"Đã loại"** + lý do + đưa lại | |
+| L1-3 | A3: **giá báo / giá chốt trên thẻ** + kéo sang "Đã chốt" thì **tạo booking** (hộp xác nhận, lấy sẵn giá chốt / brand / campaign / người phụ trách) | Q11 đã trả lời |
+| L1-4 | A4: thanh **ngân sách** cạnh "Ước tính KPI" | |
+| L1-5 | A8: **báo giá** theo mẫu của Uyên: giá mua, **giá bán gợi ý từ lịch sử** (sửa được), dòng media / freelancer nhập tay, xuất **External** và **P&L** (Excel) | Q1, Q2 đã trả lời |
+| L1-6 | A9: **vai trò theo team**. BD xem được cả giá mua (Q8). Account / Management theo bảng A9 (chưa có trả lời riêng, dùng mặc định) | |
+| L1-7 | A6: **AI hỏi lại khi brief thiếu** theo danh sách trường ở Q5 + 2 brief mẫu | |
+| L1-8 | A5: **Khám phá cho BD** (giá / view / ER, dòng mở rộng xem clip) + **xuất Excel / PDF** có ô "Hiện giá" | |
+| L1-9 | A7: **bình luận chung theo campaign** | |
+| L1-10 | A10: **nhập dữ liệu** từ folder "Tổng hợp báo giá": làm sạch, chống trùng, ghi Sheet, và nạp **lịch sử giá** để có dữ liệu cho giá gợi ý (L1-5). Dữ liệu chỉ xử lý **trên server** hoặc qua Sheet, không lưu vào repo | Cần quyền đọc folder cho tài khoản Google của dev |
+
+### Bản test `/v3` (L1-0)
+- **Vì sao cần:** Uyên muốn test 1–2 vòng trước khi team dùng. Lượt này có nhiều migration (bảng mới, vai trò mới), nên phải chạy thử trên **bản sao dữ liệu** chứ không thử trên production.
+- **Cách dựng** (cùng hosting, không tốn thêm tiền):
+  - **Code:** cho đường dẫn gốc đọc từ biến lúc build (`BASE_PATH`, mặc định `/v2`) ở `next.config.mjs`, `lib/env.ts`, `lib/ui-shell.ts`; script deploy nhận tham số đích (`v2` | `v3`). Cookie phiên theo path nên `/v2` và `/v3` không lẫn phiên.
+  - **Host:**
+    - app Node thứ hai `~/markus-v3-app`, gắn vào `booking.markus.agency/v3`;
+    - DB riêng, **chép từ DB production** ngay trên server (không mang dữ liệu ra ngoài);
+    - file cấu hình riêng trong `~/markus-v3-state/` với **`SHEET_WRITE=0`** (không ghi vào Sheet thật) và **không cài cron** (không nhập Sheet, không chạy job YouTube trên bản test).
+  - **Đăng nhập:** dùng chung Google Client ID (cùng origin). Admin duyệt người test ở Quản trị → Người dùng của `/v3`.
+  - **Tài nguyên:** thêm khoảng 150–250 MB RAM trong giới hạn 1,5 GB của gói. **Tắt app `/v3` khi không test.**
+  - **Làm mới dữ liệu test:** chạy lại bước chép DB khi cần (một script).
+- **Không được:**
+  - để `/v3` ghi Google Sheet;
+  - để `/v3` gửi gì ra ngoài;
+  - bật cron trên `/v3`.
+
+### Ghi nhận cho sau (không làm trong lượt này)
+- **"Deck nội dung" kiểu SweetDeck** (Uyên gửi 23/12, là app mã nguồn mở công khai): xem nội dung của KOL trên **nhiều nền tảng thành các cột cạnh nhau** để lướt và review nhanh. Anh Huy: "để giai đoạn sau".
+  - Ghép với đợt C: nhúng bài đăng vào hồ sơ, lọc theo ngành.
+  - Lưu ý kỹ thuật: SweetDeck là app desktop dùng phiên đăng nhập của người dùng. Web app chỉ nhúng được qua **embed chính thức** (YouTube iframe, TikTok embed; Instagram / Facebook cần oEmbed có token), và cần nguồn dữ liệu bài đăng cho TikTok / IG / FB.
+- **Crawl tự động / chi phí dữ liệu:** xem `ux-redesign/UOC-TINH-CHI-PHI-API-LUU-TRU.md` (ngoài repo). Đề xuất chạy thử khoảng 100 KOL qua một nhà cung cấp dữ liệu trước khi mua gói lớn. **Giá phải xem lại trên trang nhà cung cấp trước khi mua.**
+
+---
+
 ## 0. Đọc trước khi làm (cho cả người và agent)
 
 1. Đọc theo thứ tự:
@@ -179,7 +251,7 @@
 
 | Vai trò | Giá mua | Giá bán / báo giá External | Báo giá P&L | Tạo / sửa campaign | Phạm vi | Liên hệ KOL |
 |---|---|---|---|---|---|---|
-| BD | ✗ | ✓ (ước tính) | ✗ | Tạo danh sách nháp, xuất External | Của mình | ✗ |
+| BD | ✓ (Q8: có) | ✓ | ✓ | Tạo danh sách nháp, xuất báo giá / profile | Của mình | ✓ |
 | Account | ✗ | ✓ | ✗ | Xem, bình luận | Được mời / khách mình phụ trách | ✗ |
 | Booking | ✓ | ✓ | ✓ | Toàn bộ | Của mình + được mời | ✓ |
 | Management | ✓ | ✓ | ✓ | Xem, bình luận (duyệt ở đợt B) | Tất cả | ✓ |
